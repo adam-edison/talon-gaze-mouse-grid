@@ -2,9 +2,7 @@
 
 A gaze-based mouse targeting tool for [Talon](https://talonvoice.com/) that uses eye tracking and parrot sounds to quickly navigate and click anywhere on screen.
 
-Built by [Ember & Tide](https://emberandtide.org/).
-
-For your custom software development needs - big or small, [get in touch](https://emberandtide.org/contact).
+Built by [Adam Edison](https://adamedison.com/).
 
 ## Quick Start Tutorial
 
@@ -24,7 +22,7 @@ Gaze Mouse Grid solves all four: it starts the grid where you're already looking
 
 ```
 cd ~/.talon/user
-git clone https://github.com/developer-funky-goblin/talon-gaze-mouse-grid.git
+git clone https://github.com/adam-edison/talon-gaze-mouse-grid.git
 ```
 
 ## Requirements
