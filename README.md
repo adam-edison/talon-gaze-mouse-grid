@@ -6,7 +6,9 @@ Built by [Adam Edison](https://adamedison.com/).
 
 ## Quick Start Tutorial
 
-Find the [YouTube demo video here](https://www.youtube.com/watch?v=LCEUNt4XKmY).
+[![Watch the Gaze Mouse Grid demo video on YouTube](https://img.youtube.com/vi/0RdPpYgEkDo/hqdefault.jpg)](https://youtu.be/0RdPpYgEkDo)
+
+[Watch the demo video on YouTube](https://youtu.be/0RdPpYgEkDo)
 
 
 ## Why I built this
