@@ -6,7 +6,7 @@ Built by [Adam Edison](https://adamedison.com/).
 
 ## Quick Start Tutorial
 
-Find the [YouTube demo video here](https://www.youtube.com/watch?v=LCEUNt4XKmY).
+Find the [YouTube demo video here](https://youtu.be/0RdPpYgEkDo).
 
 
 ## Why I built this
