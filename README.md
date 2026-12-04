@@ -41,13 +41,13 @@ git clone https://github.com/adam-edison/talon-gaze-mouse-grid.git
 3. Repeat step 2 until your target is easy to hit
 4. Make the `clop` sound — the grid closes, moves the mouse to the corresponding real-screen position, and clicks
 
-You can close the grid without clicking by saying **"gaze grid close"** or making the `kuh` sound again.
+You can close the grid without clicking by saying **"gaze grid"** or **"gaze grid close"**, or by making the `kuh` sound again.
 
 ## Command reference
 
 ### Voice commands (always available)
 
-- **gaze grid** — open the grid
+- **gaze grid** — toggle grid open/closed
 - **gaze grid close** — close the grid without clicking
 
 ### Parrot sounds (always available)
