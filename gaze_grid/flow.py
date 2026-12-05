@@ -153,6 +153,14 @@ class SoundlessFlow:
         self.drag_source = None
         return [Close(), Drag(source, point)]
 
+    def grid_closed(self):
+        """Return to idle with Zoom selected after the grid closed without a flow command. The drag source stays."""
+        if self.state != GRID_OPEN:
+            return
+
+        self.state = IDLE
+        self.selected = ZOOM
+
     def cancel(self):
         """Return to idle with Zoom selected and no drag source, closing the grid when it is open."""
         grid_was_open = self.state == GRID_OPEN

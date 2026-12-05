@@ -140,3 +140,11 @@ def narrow_centered_on(target_rect, screen_rect, x, y, factor):
     left = clamp(x - width / 2, target_rect.x, target_rect.x + target_rect.width - width)
     top = clamp(y - height / 2, target_rect.y, target_rect.y + target_rect.height - height)
     return Rect(left, top, width, height)
+
+
+def drag_path(source, destination, steps):
+    """Return steps + 1 evenly spaced points on the straight line from source to destination, both included."""
+    delta_x = destination[0] - source[0]
+    delta_y = destination[1] - source[1]
+    fractions = [step / steps for step in range(steps + 1)]
+    return [(source[0] + fraction * delta_x, source[1] + fraction * delta_y) for fraction in fractions]

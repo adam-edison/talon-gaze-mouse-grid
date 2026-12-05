@@ -1,9 +1,13 @@
-from talon import Module, settings
+from talon import Module, app, cron, settings
 from talon.skia import Paint, Rect
 
 from .gaze_grid.controller import GazeMouseGrid
 from .gaze_grid.geometry import cell_at, cell_rect
+from .gaze_grid.soundless import SoundlessMode
+from .soundless_overlay import draw_overlay_view
 from .talon_adapter import TalonAdapter, skia_rect
+
+SETTING_CHECK_INTERVAL = "500ms"
 
 mod = Module()
 mod.mode(
@@ -66,6 +70,80 @@ mod.setting(
     desc="Save each grid screenshot, a matching full-screen screenshot, and the capture rect to ~/.talon/gaze_grid_debug",
 )
 
+# Soundless mode settings
+mod.setting(
+    "gaze_grid_soundless",
+    type=bool,
+    default=False,
+    desc="Turn on the launch button, the toolbar, dwell selection and the gaze-following cursor",
+)
+mod.setting(
+    "gaze_grid_launch_dwell_time",
+    type=str,
+    default="2000ms",
+    desc="How long to look at the launch button to start a click",
+)
+mod.setting(
+    "gaze_grid_fixation_time",
+    type=str,
+    default="600ms",
+    desc="How long the gaze must hold still on the target before the grid opens there",
+)
+mod.setting(
+    "gaze_grid_toolbar_dwell_time",
+    type=str,
+    default="1500ms",
+    desc="How long to look at a toolbar button to select it",
+)
+mod.setting(
+    "gaze_grid_cell_dwell_time",
+    type=str,
+    default="1000ms",
+    desc="How long to look at a grid cell to perform the selected action",
+)
+mod.setting(
+    "gaze_grid_dwell_radius",
+    type=int,
+    default=60,
+    desc="How far in pixels the gaze may move during a fixation",
+)
+mod.setting(
+    "gaze_grid_dwell_fill_color",
+    type=str,
+    default="3399ff66",
+    desc="Dwell fill color in RRGGBBAA hex format",
+)
+mod.setting(
+    "gaze_grid_launch_x",
+    type=float,
+    default=0.5625,
+    desc="Horizontal centre of the launch button, as a fraction of the screen width",
+)
+mod.setting(
+    "gaze_grid_launch_y",
+    type=float,
+    default=0.0,
+    desc="Top edge of the launch button, as a fraction of the screen height (0.0 = flush with the top)",
+)
+mod.setting(
+    "gaze_grid_launch_width",
+    type=int,
+    default=200,
+    desc="Launch button width in pixels",
+)
+mod.setting(
+    "gaze_grid_launch_height",
+    type=int,
+    default=200,
+    desc="Launch button height in pixels",
+)
+mod.setting(
+    "gaze_grid_toolbar_button_size",
+    type=int,
+    default=120,
+    desc="Width and height of each toolbar button in pixels",
+)
+
 
 def draw_grid(c):
     """Draw the centered grid with screenshot background and hint highlight."""
@@ -117,7 +195,23 @@ def draw_grid_lines(c, draw_rect):
         c.draw_line(x, y + i * h / grid_size, x + w, y + i * h / grid_size)
 
 
-gaze_grid = GazeMouseGrid(TalonAdapter(draw_grid))
+def draw_overlay(c):
+    """Draw the soundless overlay for the current soundless view."""
+    draw_overlay_view(c, soundless.view)
+
+
+talon_adapter = TalonAdapter(draw_grid, draw_overlay)
+gaze_grid = GazeMouseGrid(talon_adapter)
+soundless = SoundlessMode(talon_adapter, gaze_grid)
+
+
+def start_setting_checks():
+    """Start or stop soundless mode to match the soundless setting now, then check the setting every 500 ms."""
+    soundless.sync_with_setting()
+    cron.interval(SETTING_CHECK_INTERVAL, soundless.sync_with_setting)
+
+
+app.register("ready", start_setting_checks)
 
 
 @mod.action_class

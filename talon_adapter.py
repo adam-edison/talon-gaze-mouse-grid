@@ -4,10 +4,11 @@ Each method is a thin pass-through, so the grid logic in gaze_grid/ can be unit
 tested with FakeTalon from tests/fake_talon.py in place of this class.
 """
 
+import time
 from datetime import datetime
 from pathlib import Path
 
-from talon import actions, canvas, cron, ctrl, scope, screen, settings, ui
+from talon import actions, app, canvas, cron, ctrl, scope, screen, settings, ui
 from talon.skia import Rect
 
 from .gaze_grid.controller import TrackingState
@@ -40,11 +41,18 @@ def _append_debug_log(line: str):
         log_file.write(line + "\n")
 
 
+FRAME_INTERVAL = "16ms"
+
+
 class TalonAdapter:
-    def __init__(self, draw):
-        """draw is the canvas draw callback. It receives a skia canvas."""
+    def __init__(self, draw, draw_overlay):
+        """draw draws the grid canvas, and draw_overlay draws the soundless overlay. Each receives a skia canvas."""
         self.draw = draw
+        self.draw_overlay = draw_overlay
         self.canvas = None
+        self.overlay = None
+        self.overlay_hidden = False
+        self.frame_job = None
 
     def main_screen_rect(self):
         rect = ui.screens()[0].rect
@@ -64,6 +72,65 @@ class TalonAdapter:
 
     def mouse_click(self, button):
         actions.mouse_click(button)
+
+    def mouse_drag(self, button):
+        actions.mouse_drag(button)
+
+    def mouse_release(self, button):
+        actions.mouse_release(button)
+
+    def key(self, name):
+        actions.key(name)
+
+    def sleep(self, duration):
+        actions.sleep(duration)
+
+    def now_ms(self):
+        return time.perf_counter() * 1000
+
+    def is_mac(self):
+        return app.platform == "mac"
+
+    def start_frame_loop(self, callback):
+        self.frame_job = cron.interval(FRAME_INTERVAL, callback)
+
+    def stop_frame_loop(self):
+        cron.cancel(self.frame_job)
+        self.frame_job = None
+
+    def open_overlay(self):
+        self.overlay = canvas.Canvas.from_screen(ui.screens()[0])
+        self.overlay.register("draw", self.draw_overlay)
+        self.overlay_hidden = False
+        self.overlay.freeze()
+
+    def close_overlay(self):
+        self.overlay.unregister("draw", self.draw_overlay)
+        self.overlay.close()
+        self.overlay = None
+
+    def redraw_overlay(self):
+        """Draw the overlay again, unless the overlay is closed or hidden for a grid screenshot."""
+        if self.overlay is None or self.overlay_hidden:
+            return
+
+        self.overlay.freeze()
+
+    def hide_overlay(self):
+        if self.overlay is None:
+            return
+
+        self.overlay_hidden = True
+        self.overlay.hide()
+
+    def show_overlay(self):
+        """Show the overlay again and draw it, which puts it on top of the grid canvas."""
+        if self.overlay is None:
+            return
+
+        self.overlay_hidden = False
+        self.overlay.show()
+        self.overlay.freeze()
 
     def show_cursor(self):
         ctrl.cursor_visible(True)
@@ -129,8 +196,8 @@ class TalonAdapter:
         DEBUG_DIR.mkdir(parents=True, exist_ok=True)
         prefix = _next_debug_prefix()
         full_img = screen.capture_rect(skia_rect(screen_rect))
-        zoomed_img.write_file(f"{prefix}-zoomed.png")
-        full_img.write_file(f"{prefix}-full.png")
+        zoomed_img.save(f"{prefix}-zoomed.png")
+        full_img.save(f"{prefix}-full.png")
         _append_debug_log(
             f"{prefix.name} capture rect={rect} zoomed_img={zoomed_img.width}x{zoomed_img.height} "
             f"screen_rect={screen_rect} full_img={full_img.width}x{full_img.height}"

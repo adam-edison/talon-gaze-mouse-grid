@@ -81,6 +81,14 @@ def centred_row(names, center_x, top, button_size, dwell_ms):
     return [Target(name, rect, dwell_ms) for name, rect in zip(names, rects)]
 
 
+def icon_rect(button_rect, share):
+    """Return a square for a button's icon: share of the button's shorter side, centred in the button."""
+    side = min(button_rect.width, button_rect.height) * share
+    left = button_rect.x + (button_rect.width - side) / 2
+    top = button_rect.y + (button_rect.height - side) / 2
+    return Rect(left, top, side, side)
+
+
 class GridHistory:
     """The Back stack: each zoom saves the grid area it replaced, and Back returns the latest saved area."""
 

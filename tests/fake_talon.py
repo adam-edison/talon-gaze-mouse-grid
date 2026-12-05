@@ -1,8 +1,10 @@
 """FakeTalon: a stand-in for TalonAdapter in unit tests.
 
-It keeps the state a user would see: modes, eye tracking, zoom cancels, the canvas,
-the mouse, whether the cursor is visible, clicks and notices. While control mouse or control1 is on, the cursor follows
-`gaze`, as the eye tracker moves the real cursor.
+It keeps the state a user would see: modes, eye tracking, zoom cancels, the grid canvas,
+the soundless overlay, the mouse, whether the cursor is visible, clicks and notices.
+While control mouse or control1 is on, the cursor follows `gaze`, as the eye tracker
+moves the real cursor. `inputs` records every mouse move, click, key, drag step and
+control mouse change in order. `now` is the fake clock in milliseconds.
 
 Talon loads every .py file in the user folder, including this one. Inside Talon the
 import below is skipped, so FakeTalon is defined but never used.
@@ -22,9 +24,21 @@ DEFAULT_SETTINGS = {
     "user.gaze_grid_narrow_padding": 1,
     "user.gaze_grid_settle_delay": "200ms",
     "user.gaze_grid_display_ratio": 0.5,
+    "user.gaze_grid_soundless": False,
+    "user.gaze_grid_launch_dwell_time": "2000ms",
+    "user.gaze_grid_fixation_time": "600ms",
+    "user.gaze_grid_toolbar_dwell_time": "1500ms",
+    "user.gaze_grid_cell_dwell_time": "1000ms",
+    "user.gaze_grid_dwell_radius": 60,
+    "user.gaze_grid_launch_x": 0.5625,
+    "user.gaze_grid_launch_y": 0.0,
+    "user.gaze_grid_launch_width": 200,
+    "user.gaze_grid_launch_height": 200,
+    "user.gaze_grid_toolbar_button_size": 120,
 }
 
 CLOSED_CANVAS = {"open": False, "drawing": False, "hidden": False}
+CLOSED_OVERLAY = {"open": False, "hidden": False}
 
 
 class FakeTalon:
@@ -38,10 +52,17 @@ class FakeTalon:
         self.cursor_visible = True
         self.zoom_cancels = 0
         self.canvas = dict(CLOSED_CANVAS)
+        self.overlay = dict(CLOSED_OVERLAY)
+        self.overlay_redraws = 0
+        self.overlay_hidden_during_captures = []
         self.clicks = []
+        self.inputs = []
         self.notices = []
         self.captures = []
         self.timers = []
+        self.frame_callback = None
+        self.now = 0
+        self.mac = True
 
     def run_timers(self):
         """Run every scheduled callback in order, including ones scheduled while running."""
@@ -64,11 +85,58 @@ class FakeTalon:
 
         return self.mouse
 
+    def run_frame(self, gaze, now):
+        """Move the gaze, set the clock, and run one frame of the soundless loop."""
+        self.gaze = gaze
+        self.now = now
+        self.frame_callback()
+
+    def now_ms(self):
+        return self.now
+
+    def is_mac(self):
+        return self.mac
+
+    def start_frame_loop(self, callback):
+        self.frame_callback = callback
+
+    def stop_frame_loop(self):
+        self.frame_callback = None
+
     def mouse_move(self, x, y):
         self.mouse = (x, y)
+        self.inputs.append(("move", (x, y)))
 
     def mouse_click(self, button):
         self.clicks.append((button, self.mouse_pos()))
+        self.inputs.append(("click", button, self.mouse_pos()))
+
+    def mouse_drag(self, button):
+        self.inputs.append(("press", button, self.mouse_pos()))
+
+    def mouse_release(self, button):
+        self.inputs.append(("release", button, self.mouse_pos()))
+
+    def key(self, name):
+        self.inputs.append(("key", name))
+
+    def sleep(self, duration):
+        pass
+
+    def open_overlay(self):
+        self.overlay = {"open": True, "hidden": False}
+
+    def close_overlay(self):
+        self.overlay = dict(CLOSED_OVERLAY)
+
+    def redraw_overlay(self):
+        self.overlay_redraws += 1
+
+    def hide_overlay(self):
+        self.overlay["hidden"] = True
+
+    def show_overlay(self):
+        self.overlay["hidden"] = False
 
     def show_cursor(self):
         self.cursor_visible = True
@@ -96,6 +164,7 @@ class FakeTalon:
 
     def capture(self, rect):
         self.captures.append(rect)
+        self.overlay_hidden_during_captures.append(self.overlay["hidden"])
         return f"screenshot of {rect}"
 
     def tracking_state(self):
@@ -109,6 +178,7 @@ class FakeTalon:
 
     def set_control_mouse(self, on):
         self.tracking = self.tracking._replace(control=on)
+        self.inputs.append(("control mouse", on))
 
     def set_control1_mouse(self, on):
         self.tracking = self.tracking._replace(control1=on)

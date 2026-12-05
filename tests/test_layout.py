@@ -15,6 +15,7 @@ if not RUNNING_IN_TALON:
     from gaze_grid.layout import (
         GridHistory,
         fit_grid,
+        icon_rect,
         launch_rect,
         toolbar_targets,
     )
@@ -157,6 +158,11 @@ class ToolbarTest(unittest.TestCase):
 
     def test_hit_testing_finds_no_button_inside_the_grid(self):
         self.assertIsNone(hit_target(toolbar_for(screen(1920, 1080)), 960, 540))
+
+
+class IconRectTest(unittest.TestCase):
+    def test_centres_a_square_of_the_given_share_of_the_shorter_side(self):
+        self.assertEqual(icon_rect(Rect(100, 50, 200, 100), 0.6), Rect(170, 70, 60, 60))
 
 
 class GridHistoryTest(unittest.TestCase):

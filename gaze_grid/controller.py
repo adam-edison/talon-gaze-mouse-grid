@@ -4,6 +4,7 @@ Every Talon call goes through the adapter passed to GazeMouseGrid. Inside Talon 
 adapter is TalonAdapter in talon_adapter.py. The unit tests pass FakeTalon instead.
 """
 
+from functools import partial
 from typing import NamedTuple
 
 from .geometry import (
@@ -15,6 +16,7 @@ from .geometry import (
     narrow_to_cell,
     rect_contains,
 )
+from .layout import GridHistory, fit_grid
 
 GRID_MODE = "user.gaze_mouse_grid"
 RESTORABLE_MODES = ("command", "dictation")
@@ -44,6 +46,7 @@ class GazeMouseGrid:
         self._draw_rect_cache = None
         self.saved_tracking = NO_TRACKING
         self.saved_modes = None
+        self.history = GridHistory()
 
     def activate(self):
         """Switch to grid mode and open the grid where the user is looking, unless the grid is already open."""
@@ -59,6 +62,26 @@ class GazeMouseGrid:
             self.setup()
 
         self.show()
+
+    def open_at(self, x, y):
+        """Switch to grid mode and open the grid zoomed around (x, y), unless the grid is already open.
+
+        Soundless mode uses this after a fixation, so the grid does not wait for the gaze to settle.
+        """
+        if self.is_open():
+            return
+
+        self.switch_to_grid_mode()
+        self.switch_back_if_failing(partial(self.start_opening_at, x, y))
+
+    def start_opening_at(self, x, y):
+        """Open the canvas when it is closed, save the eye tracking state, and show the grid around (x, y)."""
+        if not self.canvas_open:
+            self.setup()
+
+        self.save_eye_tracking_state()
+        self.turn_off_zoom_mouse()
+        self.show_grid_at(x, y)
 
     def switch_back_if_failing(self, opening_step):
         """Run one step of opening the grid, and switch back to the saved modes when the step raises an error."""
@@ -100,6 +123,7 @@ class GazeMouseGrid:
         self.rect = self.screen_rect
         self._draw_rect_cache = None
         self.image = None
+        self.history.clear()
         self.talon.open_canvas()
         self.canvas_open = True
 
@@ -124,10 +148,14 @@ class GazeMouseGrid:
         self.switch_back_if_failing(self.show_at_gaze)
 
     def show_at_gaze(self):
-        """Read the gaze position, zoom around it, switch to control mouse and draw the grid."""
+        """Read the gaze position and show the grid zoomed around that position."""
         gaze_x, gaze_y = self.talon.mouse_pos()
-        self.auto_narrow_to_cursor(gaze_x, gaze_y)
-        self.hint_pos = (gaze_x, gaze_y)
+        self.show_grid_at(gaze_x, gaze_y)
+
+    def show_grid_at(self, x, y):
+        """Zoom around (x, y), switch from control1 to control mouse, and draw the grid."""
+        self.auto_narrow_to_cursor(x, y)
+        self.hint_pos = (x, y)
         self.talon.set_control1_mouse(False)
         self.enable_control_mouse()
 
@@ -163,7 +191,6 @@ class GazeMouseGrid:
         self.image = None
         self.active = False
 
-        self.disable_control_mouse()
         self.restore_eye_tracking_state()
         self.talon.mouse_move(*target)
         self.talon.show_cursor()
@@ -173,17 +200,19 @@ class GazeMouseGrid:
         self.waiting_for_gaze = False
         self.talon.close_canvas()
         self.canvas_open = False
-        self.talon.set_control1_mouse(False)
         self.restore_eye_tracking_state()
         self.talon.show_cursor()
 
     def cursor_to_target(self):
         """Map the cursor's exact position on the drawn grid to the real target point."""
-        draw_rect = self.calc_draw_rect()
         cursor = self.talon.mouse_pos()
-        target = map_to_target(draw_rect, self.rect, *cursor)
-        self.talon.log_debug_click(cursor, draw_rect, self.rect, target)
+        target = self.target_at(*cursor)
+        self.talon.log_debug_click(cursor, self.calc_draw_rect(), self.rect, target)
         return target
+
+    def target_at(self, x, y):
+        """Map the point (x, y) on the drawn grid to the matching real-screen point."""
+        return map_to_target(self.calc_draw_rect(), self.rect, x, y)
 
     def is_cursor_off_grid(self):
         """Report whether the cursor is outside the drawn grid while the grid is open."""
@@ -194,28 +223,63 @@ class GazeMouseGrid:
         return not rect_contains(self.calc_draw_rect(), x, y)
 
     def calc_draw_rect(self):
-        """Return the on-screen area of the drawn grid, scaled by the display ratio setting."""
+        """Return the on-screen area of the drawn grid, and keep it until the target area changes."""
         if self._draw_rect_cache is not None:
             return self._draw_rect_cache
 
-        ratio = self.talon.setting("user.gaze_grid_display_ratio")
-        self._draw_rect_cache = calc_draw_rect(self.screen_rect, self.rect, ratio)
+        self._draw_rect_cache = self.compute_draw_rect()
         return self._draw_rect_cache
+
+    def compute_draw_rect(self):
+        """Return the drawn grid area: the display ratio of the screen, shrunk in soundless mode to fit inside the toolbar."""
+        ratio = self.talon.setting("user.gaze_grid_display_ratio")
+        if not self.talon.setting("user.gaze_grid_soundless"):
+            return calc_draw_rect(self.screen_rect, self.rect, ratio)
+
+        button_size = self.talon.setting("user.gaze_grid_toolbar_button_size")
+        return fit_grid(self.screen_rect, self.rect, ratio, button_size)
 
     def narrow_at_cursor(self):
         """Narrow to the cell under the cursor plus the padding cells around it."""
         if not self.active:
             return
 
-        draw_rect = self.calc_draw_rect()
         x, y = self.talon.mouse_pos()
+        grid_size = self.talon.setting("user.gaze_grid_size")
+        cell = cell_at(self.calc_draw_rect(), grid_size, x, y)
+        self.narrow_to(cell)
+
+    def narrow_at(self, x, y):
+        """Narrow to the cell that contains the real-screen point (x, y), plus the padding cells around it."""
+        if not self.active:
+            return
+
+        grid_size = self.talon.setting("user.gaze_grid_size")
+        cell = cell_at(self.rect, grid_size, x, y)
+        self.narrow_to(cell)
+
+    def narrow_to(self, cell):
+        """Save the current target area for Back, then zoom into cell plus the padding cells around it."""
         grid_size = self.talon.setting("user.gaze_grid_size")
         padding = self.talon.setting("user.gaze_grid_narrow_padding")
 
-        cell = cell_at(draw_rect, grid_size, x, y)
         self.hint_pos = cell_center(self.rect, grid_size, cell)
         narrowed = narrow_to_cell(self.rect, self.screen_rect, grid_size, padding, cell)
+        self.history.push(self.rect)
         self.set_target_rect(narrowed)
+        self.update_screenshot()
+
+    def back(self):
+        """Return to the target area before the latest zoom. At the first grid, nothing changes."""
+        if not self.active:
+            return
+
+        previous = self.history.back(self.rect)
+        if previous == self.rect:
+            return
+
+        self.hint_pos = None
+        self.set_target_rect(previous)
         self.update_screenshot()
 
     def click_target(self):
@@ -227,15 +291,17 @@ class GazeMouseGrid:
         self.talon.mouse_click(0)
 
     def update_screenshot(self):
-        """Hide the canvas, then capture the target area as the grid background."""
+        """Hide the grid and the soundless overlay, then capture the target area as the grid background."""
         self.talon.hide_canvas()
+        self.talon.hide_overlay()
         self.talon.after(SCREENSHOT_DELAY, self.finish_capture)
 
     def finish_capture(self):
-        """Capture the target area and show the canvas again."""
+        """Capture the target area, show the grid again, then show the soundless overlay on top of the grid."""
         self.image = self.talon.capture(self.rect)
         self.talon.save_debug_capture(self.image, self.rect, self.screen_rect)
         self.talon.freeze_canvas()
+        self.talon.show_overlay()
 
     def save_eye_tracking_state(self):
         """Record which eye tracking modes are on."""
@@ -254,21 +320,18 @@ class GazeMouseGrid:
         if not self.talon.tracking_state().control:
             self.talon.set_control_mouse(True)
 
-    def disable_control_mouse(self):
-        """Turn control mouse off."""
-        if self.talon.tracking_state().control:
-            self.talon.set_control_mouse(False)
-
     def restore_eye_tracking_state(self):
-        """Turn each eye tracking mode back on when it was on before the grid opened."""
-        if self.saved_tracking.control and not self.talon.tracking_state().control:
-            self.talon.set_control_mouse(True)
+        """Turn each eye tracking mode on or off to match its state before the grid opened."""
+        saved = self.saved_tracking
+        current = self.talon.tracking_state()
+        if current.control != saved.control:
+            self.talon.set_control_mouse(saved.control)
 
-        if self.saved_tracking.control1 and not self.talon.tracking_state().control1:
-            self.talon.set_control1_mouse(True)
+        if current.control1 != saved.control1:
+            self.talon.set_control1_mouse(saved.control1)
 
-        if self.saved_tracking.zoom and not self.talon.tracking_state().zoom:
-            self.talon.set_zoom_mouse(True)
+        if current.zoom != saved.zoom:
+            self.talon.set_zoom_mouse(saved.zoom)
 
         self.saved_tracking = NO_TRACKING
 

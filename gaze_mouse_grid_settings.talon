@@ -37,3 +37,41 @@ settings():
     # Save each grid screenshot, a matching full-screen screenshot, and the
     # capture rect to ~/.talon/gaze_grid_debug for diagnosing click offsets.
     user.gaze_grid_debug_capture = false
+
+    # Soundless mode: open the grid, zoom and click by looking alone.
+    # true shows a launch button, a toolbar around the grid, and dwell fills,
+    # and keeps control mouse on so the cursor follows your gaze.
+    user.gaze_grid_soundless = false
+
+    # How long to look at the launch button to start a click.
+    user.gaze_grid_launch_dwell_time = "2000ms"
+
+    # How long the gaze must hold still on the target before the grid opens there.
+    user.gaze_grid_fixation_time = "600ms"
+
+    # How long to look at a toolbar button to select it.
+    user.gaze_grid_toolbar_dwell_time = "1500ms"
+
+    # How long to look at a grid cell to zoom into it or to perform the selected action.
+    user.gaze_grid_cell_dwell_time = "1000ms"
+
+    # How far in pixels the gaze may move during a fixation.
+    user.gaze_grid_dwell_radius = 60
+
+    # Dwell fill color in RRGGBBAA hex format.
+    user.gaze_grid_dwell_fill_color = "3399ff66"
+
+    # Horizontal centre of the launch button, as a fraction of the screen width.
+    # 0.5625 is the middle of the fifth of eight equal strips.
+    user.gaze_grid_launch_x = 0.5625
+
+    # Top edge of the launch button, as a fraction of the screen height.
+    # 0.0 is flush with the top of the screen.
+    user.gaze_grid_launch_y = 0.0
+
+    # Launch button size in pixels.
+    user.gaze_grid_launch_width = 200
+    user.gaze_grid_launch_height = 200
+
+    # Width and height of each toolbar button in pixels.
+    user.gaze_grid_toolbar_button_size = 120

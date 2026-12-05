@@ -193,6 +193,21 @@ class CancelTest(unittest.TestCase):
         self.assertEqual(result(flow, commands), expected([], IDLE))
 
 
+class GridClosedTest(unittest.TestCase):
+    def test_a_grid_closed_by_voice_returns_to_idle_with_zoom_selected_and_keeps_the_drag_source(self):
+        flow = flow_with_drag_source()
+        open_grid(flow)
+        flow.toolbar_fired("drag_end")
+        flow.grid_closed()
+        self.assertEqual(result(flow, []), expected([], IDLE, drag_source=SOURCE_POINT))
+
+    def test_a_grid_closed_while_waiting_for_a_fixation_keeps_waiting(self):
+        flow = SoundlessFlow()
+        flow.launch_fired()
+        flow.grid_closed()
+        self.assertEqual(result(flow, []), expected([], WAITING_FOR_FIXATION))
+
+
 class DragTest(unittest.TestCase):
     def test_drag_start_marks_the_source_and_closes_the_grid_without_pressing(self):
         flow = SoundlessFlow()

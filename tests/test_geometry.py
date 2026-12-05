@@ -18,6 +18,7 @@ if not RUNNING_IN_TALON:
         cell_center,
         cell_rect,
         clamp,
+        drag_path,
         map_to_target,
         narrow_centered_on,
         narrow_to_cell,
@@ -173,6 +174,16 @@ class RecenterTest(unittest.TestCase):
     def test_keeps_the_target_on_screen_at_the_bottom_right(self):
         target = Rect(0, 0, 400, 200)
         self.assertEqual(recenter(target, Rect(*SCREEN), 1910, 1070), Rect(1520, 880, 400, 200))
+
+
+class DragPathTest(unittest.TestCase):
+    def test_starts_at_the_source_ends_at_the_destination_with_even_steps(self):
+        path = drag_path((100, 200), (500, 0), 4)
+        expected = [(100, 200), (200, 150), (300, 100), (400, 50), (500, 0)]
+        self.assertEqual(path, expected)
+
+    def test_has_one_point_more_than_the_requested_step_count(self):
+        self.assertEqual(len(drag_path((0, 0), (1000, 1000), 10)), 11)
 
 
 if __name__ == "__main__":
