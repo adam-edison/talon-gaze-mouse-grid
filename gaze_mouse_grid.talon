@@ -4,8 +4,8 @@ not mode: sleep
 # To change the parrot sound, replace "kuh" with any sound your parrot model supports
 # (e.g., parrot(pop), parrot(hiss), parrot(ah), etc.)
 
-# Say "gaze grid" to open the grid
-gaze grid: user.gaze_grid_activate()
+# Say "gaze grid" to toggle the grid open/closed
+gaze grid: user.gaze_grid_toggle()
 
 # Say "gaze grid close" to close without clicking
 gaze grid close: user.gaze_grid_close()

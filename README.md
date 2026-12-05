@@ -91,3 +91,13 @@ Any sound your parrot model recognizes can be used.
 - **Target disappears after narrowing**
   - Increase `user.gaze_grid_narrow_padding` — default is 1 (3x3 cell region), higher values show more surrounding cells per narrow
 
+## Running the tests
+
+The unit tests cover everything in the `gaze_grid/` folder: the grid math and the grid behaviour. The grid reaches Talon only through `TalonAdapter` in `talon_adapter.py`, and the tests swap in `FakeTalon` from `tests/fake_talon.py`. The tests need Python 3 and nothing else. Run all of them from the repository root:
+
+```
+python3 -m unittest discover tests
+```
+
+Talon loads every `.py` file in the user folder, including the test files. Inside Talon, the test files skip their imports, so they define the test classes and run nothing.
+
