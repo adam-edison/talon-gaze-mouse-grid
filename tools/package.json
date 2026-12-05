@@ -1,0 +1,13 @@
+{
+  "name": "gaze-mouse-grid-tools",
+  "private": true,
+  "description": "Renders the soundless mode toolbar icons to PNG files in ../icons",
+  "type": "module",
+  "scripts": {
+    "render-icons": "node render-icons.js"
+  },
+  "devDependencies": {
+    "@phosphor-icons/core": "2.1.1",
+    "playwright": "1.65.2"
+  }
+}
