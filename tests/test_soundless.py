@@ -15,12 +15,12 @@ import unittest
 RUNNING_IN_TALON = "talon" in sys.modules
 
 if not RUNNING_IN_TALON:
+    from fake_talon import FakeTalon
     from gaze_grid.controller import GRID_MODE, GazeMouseGrid
     from gaze_grid.dwell import fill_rect
     from gaze_grid.flow import GRID_OPEN, IDLE, WAITING_FOR_FIXATION
     from gaze_grid.geometry import Rect
     from gaze_grid.soundless import EMPTY_VIEW, ButtonView, OverlayView, SoundlessMode
-    from tests.fake_talon import FakeTalon
 
 FRAME_MS = 16
 WAIT_AFTER_A_DWELL_MS = 400 + 150

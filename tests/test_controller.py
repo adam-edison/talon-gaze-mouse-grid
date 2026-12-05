@@ -13,7 +13,7 @@ RUNNING_IN_TALON = "talon" in sys.modules
 
 if not RUNNING_IN_TALON:
     from fake_talon import CLOSED_CANVAS, FakeTalon
-    from gaze_grid.controller import GRID_MODE, GazeMouseGrid, TrackingState
+    from gaze_grid.controller import GRID_MODE, OFF_GRID_NOTICE, GazeMouseGrid, TrackingState
     from gaze_grid.geometry import Rect
 
 SHOWN_CANVAS = {"open": True, "drawing": True, "hidden": False}
@@ -313,6 +313,53 @@ class ModeSafetyTest(unittest.TestCase):
         grid.toggle()
         talon.run_timers()
         self.assertEqual(talon.modes, {"command"})
+
+
+def mark_drag_source(talon, gaze):
+    """Open a grid, look at gaze, and mark the target under the gaze as the drag source."""
+    grid = open_grid(talon)
+    talon.gaze = gaze
+    grid.drag_start()
+    return grid
+
+
+class ParrotDragTest(unittest.TestCase):
+    def test_drag_start_stores_the_source_and_closes_the_grid_without_pressing(self):
+        talon = FakeTalon(modes=("command",))
+        grid = mark_drag_source(talon, (600, 300))
+        presses = [event for event in talon.inputs if event[0] == "press"]
+        result = {"source": grid.drag_source, "grid open": grid.is_open(), "modes": talon.modes, "presses": presses}
+        self.assertEqual(result, {"source": (600, 300), "grid open": False, "modes": {"command"}, "presses": []})
+
+    def test_drag_end_presses_at_the_source_moves_in_steps_and_releases_at_the_destination(self):
+        talon = FakeTalon()
+        grid = mark_drag_source(talon, (600, 300))
+        talon.gaze = (960, 540)
+        grid.activate()
+        talon.run_timers()
+        talon.inputs = []
+        talon.gaze = (1000, 700)
+        grid.drag_end()
+        presses = [event for event in talon.inputs if event[0] in ("press", "release")]
+        moves = [event for event in talon.inputs if event[0] == "move"]
+        result = {"press and release": presses, "moves": len(moves), "control mouse": talon.tracking.control}
+        expected = {
+            "press and release": [("press", 0, (600, 300)), ("release", 0, (1000, 700))],
+            "moves": 12,
+            "control mouse": False,
+        }
+        self.assertEqual(result, expected)
+
+    def test_drag_end_without_a_source_keeps_the_grid_open(self):
+        talon = FakeTalon()
+        grid = open_grid(talon)
+        grid.drag_end()
+        self.assertEqual((grid.is_open(), talon.inputs.count(("press", 0, (960, 540)))), (True, 0))
+
+    def test_drag_start_refuses_when_the_gaze_is_outside_the_grid(self):
+        talon = FakeTalon()
+        grid = mark_drag_source(talon, (100, 100))
+        self.assertEqual((grid.drag_source, grid.is_open(), talon.notices), (None, True, [OFF_GRID_NOTICE]))
 
 
 if __name__ == "__main__":

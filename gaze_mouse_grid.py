@@ -235,3 +235,11 @@ class GazeGridActions:
     def gaze_grid_click():
         """Click at the target location and close the grid"""
         gaze_grid.click()
+
+    def gaze_grid_drag_start():
+        """Mark the target location as the drag source and close the grid, without pressing a mouse button"""
+        gaze_grid.drag_start()
+
+    def gaze_grid_drag_end():
+        """Close the grid and drag from the marked drag source to the target location"""
+        gaze_grid.drag_end()

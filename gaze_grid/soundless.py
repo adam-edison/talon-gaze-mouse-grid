@@ -23,13 +23,12 @@ from .flow import (
     OpenGridAt,
     SoundlessFlow,
 )
-from .geometry import drag_path, rect_contains
+from .geometry import rect_contains
 from .layout import launch_rect, toolbar_targets
+from .pointer import click_at, drag_between
 
 GRACE_MS = 150
 REFRACTORY_MS = 400
-DRAG_STEPS = 10
-DRAG_STEP_DELAY = "10ms"
 LAUNCH_BUTTON = "launch"
 NO_DWELL = DwellState(None, 0.0, False)
 
@@ -245,54 +244,10 @@ class SoundlessMode:
         self.grid.deactivate()
 
     def click(self, command):
-        """Pause control mouse, move to the point, and click there with the action's modifiers and count."""
-        self.talon.set_control_mouse(False)
-        try:
-            self.talon.mouse_move(*command.point)
-            self.click_with_modifiers(command.action)
-        finally:
-            self.talon.set_control_mouse(True)
-
-    def click_with_modifiers(self, action):
-        """Hold the action's modifier keys down, click the action's button count times, and release the keys."""
-        self.press_keys(action.modifiers, "down")
-        try:
-            self.click_times(action.button, action.count)
-        finally:
-            self.press_keys(action.modifiers, "up")
-
-    def press_keys(self, modifiers, direction):
-        """Press each modifier key down or let each key up."""
-        for modifier in modifiers:
-            self.talon.key(f"{modifier}:{direction}")
-
-    def click_times(self, button, count):
-        """Click button count times."""
-        for _ in range(count):
-            self.talon.mouse_click(button)
+        click_at(self.talon, command.action, command.point)
 
     def drag(self, command):
-        """Pause control mouse, then press at the source, move to the destination in steps, and release."""
-        self.talon.set_control_mouse(False)
-        try:
-            self.drag_along(drag_path(command.source, command.destination, DRAG_STEPS))
-        finally:
-            self.talon.set_control_mouse(True)
-
-    def drag_along(self, path):
-        """Press the left button at the first point, move through the other points, and release the button."""
-        self.talon.mouse_move(*path[0])
-        self.talon.mouse_drag(0)
-        try:
-            self.move_through(path[1:])
-        finally:
-            self.talon.mouse_release(0)
-
-    def move_through(self, points):
-        """Move the mouse to each point in turn, with a short delay before each move."""
-        for point in points:
-            self.talon.sleep(DRAG_STEP_DELAY)
-            self.talon.mouse_move(*point)
+        drag_between(self.talon, command.source, command.destination)
 
     def current_view(self):
         """Return what the overlay should draw for the current step of the flow."""

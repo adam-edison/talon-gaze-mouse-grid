@@ -17,6 +17,7 @@ from .geometry import (
     rect_contains,
 )
 from .layout import GridHistory, fit_grid
+from .pointer import drag_between
 
 GRID_MODE = "user.gaze_mouse_grid"
 RESTORABLE_MODES = ("command", "dictation")
@@ -47,6 +48,7 @@ class GazeMouseGrid:
         self.saved_tracking = NO_TRACKING
         self.saved_modes = None
         self.history = GridHistory()
+        self.drag_source = None
 
     def activate(self):
         """Switch to grid mode and open the grid where the user is looking, unless the grid is already open."""
@@ -116,6 +118,33 @@ class GazeMouseGrid:
 
         self.switch_back_from_grid_mode()
         self.click_target()
+
+    def drag_start(self):
+        """Store the target under the cursor as the drag source and close the grid. No mouse button goes down yet."""
+        if not self.active:
+            return
+
+        if self.is_cursor_off_grid():
+            self.talon.notify(OFF_GRID_NOTICE)
+            return
+
+        self.drag_source = self.cursor_to_target()
+        self.deactivate()
+
+    def drag_end(self):
+        """Close the grid and drag from the stored drag source to the target under the cursor."""
+        if not self.active or self.drag_source is None:
+            return
+
+        if self.is_cursor_off_grid():
+            self.talon.notify(OFF_GRID_NOTICE)
+            return
+
+        source = self.drag_source
+        destination = self.cursor_to_target()
+        self.drag_source = None
+        self.deactivate()
+        drag_between(self.talon, source, destination)
 
     def setup(self):
         """Open the canvas and reset the target area to the whole main screen."""
