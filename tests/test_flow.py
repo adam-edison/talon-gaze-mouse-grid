@@ -19,6 +19,7 @@ if not RUNNING_IN_TALON:
         IDLE,
         WAITING_FOR_FIXATION,
         ZOOM,
+        ActionFeedback,
         Back,
         ClickAction,
         Click,
@@ -133,10 +134,10 @@ class ZoomTest(unittest.TestCase):
 
 
 class ClickTest(unittest.TestCase):
-    def test_each_click_action_clicks_at_the_point_closes_the_grid_and_returns_to_idle(self):
+    def test_each_click_action_closes_the_grid_shows_the_feedback_and_clicks_at_the_point(self):
         results = {button: click_with(button) for button in CLICK_ACTIONS}
         expected_results = {
-            button: expected([Close(), Click(action, CELL_POINT)], IDLE)
+            button: expected([Close(), ActionFeedback(CELL_POINT), Click(action, CELL_POINT)], IDLE)
             for button, action in CLICK_ACTIONS.items()
         }
         self.assertEqual(results, expected_results)
@@ -209,12 +210,15 @@ class GridClosedTest(unittest.TestCase):
 
 
 class DragTest(unittest.TestCase):
-    def test_drag_start_marks_the_source_and_closes_the_grid_without_pressing(self):
+    def test_drag_start_marks_the_source_closes_the_grid_and_shows_the_feedback_without_pressing(self):
         flow = SoundlessFlow()
         open_grid(flow)
         flow.toolbar_fired("drag_start")
         commands = flow.cell_fired(SOURCE_POINT)
-        self.assertEqual(result(flow, commands), expected([Close()], IDLE, drag_source=SOURCE_POINT))
+        self.assertEqual(
+            result(flow, commands),
+            expected([Close(), ActionFeedback(SOURCE_POINT)], IDLE, drag_source=SOURCE_POINT),
+        )
 
     def test_the_drag_source_survives_opening_the_grid_again(self):
         flow = flow_with_drag_source()
@@ -231,7 +235,7 @@ class DragTest(unittest.TestCase):
         commands = flow.cell_fired(DESTINATION_POINT)
         self.assertEqual(
             result(flow, commands),
-            expected([Close(), Drag(SOURCE_POINT, DESTINATION_POINT)], IDLE),
+            expected([Close(), ActionFeedback(DESTINATION_POINT), Drag(SOURCE_POINT, DESTINATION_POINT)], IDLE),
         )
 
     def test_drag_end_without_a_source_keeps_zoom_selected(self):

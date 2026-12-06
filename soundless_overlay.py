@@ -1,4 +1,4 @@
-"""Drawing for the soundless mode overlay: the buttons, the dwell fill, the drag source marker, the prompt and the fixation ring.
+"""Drawing for the soundless mode overlay: the buttons, the dwell fill, the drag source marker, the prompt and the ring.
 
 SoundlessMode in gaze_grid/soundless.py decides what to show. This file only draws that view on a Talon canvas.
 """
@@ -45,14 +45,14 @@ _loaded_faces = {}
 
 
 def draw_overlay_view(c, view):
-    """Draw every button in the view, then the dwell fill, the drag source marker, the prompt and the fixation ring."""
+    """Draw every button in the view, then the dwell fill, the drag source marker, the prompt and the ring."""
     for button in view.buttons:
         draw_button(c, button)
 
     draw_fill(c, view.fill)
     draw_drag_marker(c, view.drag_marker)
     draw_prompt(c, view.prompt)
-    draw_fixation_ring(c, view.fixation_ring)
+    draw_ring(c, view.ring)
 
 
 def draw_button(c, button):
@@ -164,8 +164,8 @@ def draw_prompt(c, area):
     draw_centred_text(c, PROMPT_TEXT, PROMPT_TEXT_SIZE, area)
 
 
-def draw_fixation_ring(c, ring):
-    """Draw the fixation ring as a blue circle outline."""
+def draw_ring(c, ring):
+    """Draw the fixation ring or the action feedback ring as a blue circle outline."""
     if ring is None or ring.radius <= 0:
         return
 

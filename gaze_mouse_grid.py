@@ -102,6 +102,12 @@ mod.setting(
     desc="How long to look at a grid cell to perform the selected action",
 )
 mod.setting(
+    "gaze_grid_action_pause",
+    type=str,
+    default="800ms",
+    desc="How long the cursor stays still at the target after an action, while a blue ring shrinks around the target",
+)
+mod.setting(
     "gaze_grid_dwell_radius",
     type=int,
     default=60,

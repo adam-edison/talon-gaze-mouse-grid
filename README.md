@@ -67,7 +67,7 @@ While soundless mode is on, control mouse stays on and the cursor follows your g
 4. Look at a grid cell for 1 second to zoom into it. Repeat until the target is easy to hit.
 5. Look at an action button, such as Left, for 1.5 seconds. That button turns blue.
 6. Look at the target inside the grid for 1 second. The action happens at that exact point.
-7. The grid closes, and the launch button is left on screen.
+7. The grid closes. The cursor stays at the target for 800 ms while a blue ring shrinks around the target, so you can see where the action happened. Then the cursor follows your gaze again, and the launch button is left on screen.
 
 After each action, the selection goes back to Zoom.
 
@@ -136,6 +136,7 @@ All settings have sensible defaults. Override any setting by creating a `.talon`
 | `user.gaze_grid_fixation_time` | `"1500ms"` | How long the gaze must hold still on the target before the grid opens there |
 | `user.gaze_grid_toolbar_dwell_time` | `"1500ms"` | How long to look at a toolbar button to select it |
 | `user.gaze_grid_cell_dwell_time` | `"1000ms"` | How long to look at a grid cell to zoom into it or to perform the selected action |
+| `user.gaze_grid_action_pause` | `"800ms"` | How long the cursor stays still at the target after an action, while a blue ring shrinks around the target |
 | `user.gaze_grid_dwell_radius` | `60` | How far in pixels the gaze may move during a fixation |
 | `user.gaze_grid_dwell_fill_color` | `"3399ff66"` | Dwell fill color in RRGGBBAA hex format |
 | `user.gaze_grid_launch_x` | `0.5` | Horizontal centre of the launch button, as a fraction of the screen width from the left edge |

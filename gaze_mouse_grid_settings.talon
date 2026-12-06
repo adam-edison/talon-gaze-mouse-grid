@@ -58,6 +58,10 @@ settings():
     # How long to look at a grid cell to zoom into it or to perform the selected action.
     user.gaze_grid_cell_dwell_time = "1000ms"
 
+    # How long the cursor stays still at the target after an action, while a blue ring shrinks around the target.
+    # Control mouse comes back on when the ring is gone.
+    user.gaze_grid_action_pause = "800ms"
+
     # How far in pixels the gaze may move during a fixation.
     user.gaze_grid_dwell_radius = 60
 

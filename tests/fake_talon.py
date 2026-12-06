@@ -27,6 +27,7 @@ DEFAULT_SETTINGS = {
     "user.gaze_grid_soundless": False,
     "user.gaze_grid_launch_dwell_time": "2000ms",
     "user.gaze_grid_fixation_time": "1500ms",
+    "user.gaze_grid_action_pause": "800ms",
     "user.gaze_grid_toolbar_dwell_time": "1500ms",
     "user.gaze_grid_cell_dwell_time": "1000ms",
     "user.gaze_grid_dwell_radius": 60,

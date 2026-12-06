@@ -61,6 +61,13 @@ class Close:
 
 
 @dataclass(frozen=True)
+class ActionFeedback:
+    """Keep the cursor still at point for a moment and show a shrinking ring there, so the user sees where the action happened."""
+
+    point: tuple
+
+
+@dataclass(frozen=True)
 class Click:
     action: ClickAction
     point: tuple
@@ -140,18 +147,18 @@ class SoundlessFlow:
             return self.drag_to(point)
 
         action = CLICK_ACTIONS[self.selected]
-        return [Close(), Click(action, point)]
+        return [Close(), ActionFeedback(point), Click(action, point)]
 
     def mark_drag_source(self, point):
-        """Store point as the drag source and close the grid. No mouse button goes down yet."""
+        """Store point as the drag source, close the grid, and show the action feedback at point. No mouse button goes down yet."""
         self.drag_source = point
-        return [Close()]
+        return [Close(), ActionFeedback(point)]
 
     def drag_to(self, point):
-        """Close the grid and drag from the marked source to point, then forget the source."""
+        """Close the grid, show the action feedback at point, drag from the marked source to point, and forget the source."""
         source = self.drag_source
         self.drag_source = None
-        return [Close(), Drag(source, point)]
+        return [Close(), ActionFeedback(point), Drag(source, point)]
 
     def grid_closed(self):
         """Return to idle with Zoom selected after the grid closed without a flow command. The drag source stays."""

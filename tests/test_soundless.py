@@ -20,7 +20,7 @@ if not RUNNING_IN_TALON:
     from gaze_grid.dwell import fill_rect
     from gaze_grid.flow import GRID_OPEN, IDLE, WAITING_FOR_FIXATION
     from gaze_grid.geometry import Rect
-    from gaze_grid.soundless import EMPTY_VIEW, ButtonView, FixationRing, OverlayView, SoundlessMode
+    from gaze_grid.soundless import EMPTY_VIEW, ButtonView, OverlayView, Ring, SoundlessMode
 
 FRAME_MS = 16
 WAIT_AFTER_A_DWELL_MS = 400 + 150
@@ -28,6 +28,7 @@ LAUNCH_DWELL_MS = 2000
 TOOLBAR_DWELL_MS = 1500
 CELL_DWELL_MS = 1000
 FIXATION_MS = 1500
+ACTION_PAUSE_MS = 800
 
 LAUNCH = (960, 1045)
 PROMPT = (960, 975)
@@ -99,6 +100,11 @@ def select(talon, button):
 
 def dwell_on_middle_cell(talon):
     look_at(talon, MIDDLE_CELL, CELL_DWELL_MS)
+
+
+def wait_out_action_pause(talon):
+    """Run one frame after the action feedback pause has ended."""
+    talon.run_frame(TARGET, talon.now + ACTION_PAUSE_MS)
 
 
 def summary(talon, grid, soundless):
@@ -250,7 +256,7 @@ class LaunchTest(unittest.TestCase):
         start = talon.now + FRAME_MS
         talon.run_frame(TARGET, start)
         talon.run_frame(TARGET, start + FIXATION_MS / 2)
-        self.assertEqual(soundless.view.fixation_ring, FixationRing(TARGET, 30.0))
+        self.assertEqual(soundless.view.ring, Ring(TARGET, 30.0))
 
     def test_glancing_at_the_target_for_under_the_fixation_time_opens_nothing(self):
         talon, grid, soundless = start_soundless()
@@ -266,7 +272,7 @@ class LaunchTest(unittest.TestCase):
         talon, grid, soundless = start_soundless()
         look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
         fixate(talon, PROMPT)
-        result = {"grid open": grid.is_open(), "ring": soundless.view.fixation_ring}
+        result = {"grid open": grid.is_open(), "ring": soundless.view.ring}
         self.assertEqual(result, {"grid open": False, "ring": None})
 
     def test_a_second_launch_dwell_stops_waiting(self):
@@ -365,20 +371,39 @@ class ClickTest(unittest.TestCase):
         select(talon, "left")
         talon.inputs = []
         dwell_on_middle_cell(talon)
-        clicks = talon.inputs[-4:]
+        clicks = talon.inputs[-3:]
         expected = [
             ("control mouse", False),
             ("move", MIDDLE_CELL_TARGET),
             ("click", 0, MIDDLE_CELL_TARGET),
-            ("control mouse", True),
         ]
         self.assertEqual(clicks, expected)
+
+    def test_after_a_click_a_ring_shrinks_around_the_target_while_the_cursor_stays_still(self):
+        talon, grid, soundless = start_soundless()
+        open_grid(talon)
+        select(talon, "left")
+        dwell_on_middle_cell(talon)
+        talon.inputs = []
+        talon.run_frame(LAUNCH, talon.now + ACTION_PAUSE_MS / 2)
+        result = {"ring": soundless.view.ring, "fill": soundless.view.fill, "inputs": talon.inputs}
+        self.assertEqual(result, {"ring": Ring(MIDDLE_CELL_TARGET, 30.0), "fill": None, "inputs": []})
+
+    def test_control_mouse_comes_back_on_when_the_action_ring_is_gone(self):
+        talon, grid, soundless = start_soundless()
+        open_grid(talon)
+        select(talon, "left")
+        dwell_on_middle_cell(talon)
+        wait_out_action_pause(talon)
+        result = {"ring": soundless.view.ring, "control mouse": talon.tracking.control}
+        self.assertEqual(result, {"ring": None, "control mouse": True})
 
     def test_a_click_closes_the_grid_restores_the_modes_and_shows_the_launch_button(self):
         talon, grid, soundless = start_soundless()
         open_grid(talon)
         select(talon, "right")
         dwell_on_middle_cell(talon)
+        wait_out_action_pause(talon)
         result = {
             "summary": summary(talon, grid, soundless),
             "buttons": [button.button_id for button in soundless.view.buttons],
@@ -406,7 +431,7 @@ class ClickTest(unittest.TestCase):
         open_grid(talon)
         select(talon, "cmd")
         dwell_on_middle_cell(talon)
-        keys_and_clicks = talon.inputs[-4:-1]
+        keys_and_clicks = talon.inputs[-3:]
         expected = [("key", "cmd:down"), ("click", 0, MIDDLE_CELL_TARGET), ("key", "cmd:up")]
         self.assertEqual(keys_and_clicks, expected)
 
@@ -417,6 +442,7 @@ class ClickTest(unittest.TestCase):
         talon.mouse_click = fail
         with self.assertRaises(RuntimeError):
             dwell_on_middle_cell(talon)
+        wait_out_action_pause(talon)
         self.assertEqual(talon.inputs[-2:], [("key", "cmd:up"), ("control mouse", True)])
 
 
@@ -464,6 +490,7 @@ class DragTest(unittest.TestCase):
         open_grid(talon)
         select(talon, "drag_start")
         dwell_on_middle_cell(talon)
+        wait_out_action_pause(talon)
         open_grid(talon)
         select(talon, "drag_end")
         talon.inputs = []

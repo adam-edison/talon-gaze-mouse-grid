@@ -16,6 +16,7 @@ from .flow import (
     DRAG_END,
     GRID_OPEN,
     WAITING_FOR_FIXATION,
+    ActionFeedback,
     Back,
     Click,
     Close,
@@ -24,7 +25,7 @@ from .flow import (
     OpenGridAt,
     SoundlessFlow,
 )
-from .geometry import rect_contains
+from .geometry import clamp, rect_contains
 from .layout import launch_rect, prompt_rect, toolbar_targets
 from .pointer import click_at, drag_between
 
@@ -46,9 +47,18 @@ class ButtonView:
 
 
 @dataclass(frozen=True)
-class FixationRing:
+class Ring:
     center: tuple
     radius: float
+
+
+@dataclass(frozen=True)
+class FeedbackPause:
+    """The action feedback in progress: the action point, when the pause ends, and how long the pause lasts."""
+
+    point: tuple
+    end_ms: float
+    duration_ms: float
 
 
 @dataclass(frozen=True)
@@ -57,7 +67,7 @@ class OverlayView:
     fill: tuple
     drag_marker: tuple
     prompt: tuple = None
-    fixation_ring: FixationRing = None
+    ring: Ring = None
 
 
 EMPTY_VIEW = OverlayView(buttons=(), fill=None, drag_marker=None)
@@ -80,6 +90,7 @@ class SoundlessMode:
         self.fixation = None
         self.dwell_state = NO_DWELL
         self.dwell_target = None
+        self.feedback = None
         self.view = EMPTY_VIEW
 
     def sync_with_setting(self):
@@ -109,6 +120,7 @@ class SoundlessMode:
     def start(self):
         """Turn control mouse on, show the launch button, and start the frame loop."""
         self.running = True
+        self.feedback = None
         self.flow = SoundlessFlow()
         self.dwell = DwellTracker(GRACE_MS, REFRACTORY_MS)
         self.saved_control = self.talon.tracking_state().control
@@ -119,6 +131,7 @@ class SoundlessMode:
     def stop(self):
         """Stop the frame loop, close a grid that soundless mode opened, hide the overlay, and restore control mouse."""
         self.running = False
+        self.feedback = None
         self.talon.stop_frame_loop()
         self.run(self.flow.cancel())
         self.talon.close_overlay()
@@ -126,13 +139,29 @@ class SoundlessMode:
         self.talon.set_control_mouse(self.saved_control)
 
     def tick(self):
-        """Run one frame: read the gaze, update the dwell, run any commands, and redraw the overlay when it changed."""
+        """Run one frame: end the action feedback when its time is up, handle the gaze, and redraw the overlay when it changed."""
         now_ms = self.talon.now_ms()
+        self.finish_feedback(now_ms)
+        self.handle_frame(now_ms)
+        self.show_view(self.current_view(now_ms))
+
+    def finish_feedback(self, now_ms):
+        """Drop the action feedback and turn control mouse back on, when the feedback pause is over."""
+        if self.feedback is None or now_ms < self.feedback.end_ms:
+            return
+
+        self.feedback = None
+        self.talon.set_control_mouse(True)
+
+    def handle_frame(self, now_ms):
+        """Read the gaze, update the dwell, and run the commands for any dwell that fired. Skip the gaze during the action feedback."""
+        if self.feedback is not None:
+            return
+
         x, y = self.talon.mouse_pos()
         self.follow_grid_closing()
         commands = self.handle_gaze(x, y, now_ms)
         self.run(commands)
-        self.show_view(self.current_view(now_ms))
 
     def follow_grid_closing(self):
         """Return the flow to idle when the grid closed without a flow command, such as by the "gaze grid close" voice command."""
@@ -260,6 +289,7 @@ class SoundlessMode:
             Narrow: self.narrow,
             Back: self.back,
             Close: self.close_grid,
+            ActionFeedback: self.show_feedback,
             Click: self.click,
             Drag: self.drag,
         }
@@ -277,6 +307,14 @@ class SoundlessMode:
     def close_grid(self, command):
         self.grid.deactivate()
 
+    def show_feedback(self, command):
+        """Turn control mouse off so the cursor stays at the action point, and start the action feedback pause."""
+        self.talon.set_control_mouse(False)
+        self.dwell_state = NO_DWELL
+        pause_ms = duration_ms(self.talon.setting("user.gaze_grid_action_pause"))
+        end_ms = self.talon.now_ms() + pause_ms
+        self.feedback = FeedbackPause(command.point, end_ms, pause_ms)
+
     def click(self, command):
         click_at(self.talon, command.action, command.point)
 
@@ -293,7 +331,7 @@ class SoundlessMode:
             fill=self.current_fill(),
             drag_marker=self.flow.drag_source,
             prompt=self.current_prompt(),
-            fixation_ring=self.current_fixation_ring(now_ms),
+            ring=self.current_ring(now_ms),
         )
 
     def current_prompt(self):
@@ -302,6 +340,26 @@ class SoundlessMode:
             return None
 
         return self.prompt_area()
+
+    def current_ring(self, now_ms):
+        """Return the action feedback ring during the feedback pause, and the fixation ring otherwise."""
+        if self.feedback is not None:
+            return self.feedback_ring(now_ms)
+
+        return self.current_fixation_ring(now_ms)
+
+    def feedback_ring(self, now_ms):
+        """Return a ring around the action point that shrinks from the dwell radius to nothing during the feedback pause."""
+        radius = self.talon.setting("user.gaze_grid_dwell_radius")
+        return Ring(self.feedback.point, radius * self.feedback_remaining(now_ms))
+
+    def feedback_remaining(self, now_ms):
+        """Return the share of the feedback pause still to run, from 1 at the start to 0 at the end."""
+        if self.feedback.duration_ms <= 0:
+            return 0.0
+
+        remaining_ms = self.feedback.end_ms - now_ms
+        return clamp(remaining_ms / self.feedback.duration_ms, 0, 1)
 
     def current_fixation_ring(self, now_ms):
         """Return a ring around the fixation anchor that shrinks from the dwell radius to nothing as the fixation runs.
@@ -313,7 +371,7 @@ class SoundlessMode:
 
         radius = self.talon.setting("user.gaze_grid_dwell_radius")
         remaining = 1 - self.fixation.progress(now_ms)
-        return FixationRing(self.fixation.anchor, radius * remaining)
+        return Ring(self.fixation.anchor, radius * remaining)
 
     def visible_buttons(self):
         """Return the toolbar while the grid is open, and the launch button otherwise."""
