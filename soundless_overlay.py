@@ -105,7 +105,7 @@ def load_icon(button_id, size):
 def read_icon_file(path):
     """Load a PNG file as a skia image, or return None when loading fails."""
     try:
-        return Image.from_file(str(path))
+        return Image.load(str(path))
     except Exception:
         return None
 
