@@ -31,7 +31,7 @@ FIXATION_MS = 1500
 ACTION_PAUSE_MS = 800
 
 LAUNCH = (960, 1045)
-PROMPT = (960, 975)
+PROMPT = (960, 540)
 TARGET = (700, 600)
 OPENED_RECT = (220, 330, 960, 540)
 MIDDLE_CELL = (880, 495)
@@ -239,10 +239,10 @@ class LaunchTest(unittest.TestCase):
             "control mouse": True,
         })
 
-    def test_waiting_for_a_fixation_shows_the_prompt_above_the_launch_button_at_the_bottom(self):
+    def test_waiting_for_a_fixation_shows_the_prompt_in_the_middle_of_the_screen(self):
         talon, grid, soundless = start_soundless()
         look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
-        self.assertEqual(soundless.view.prompt, Rect(740, 952, 440, 48))
+        self.assertEqual(soundless.view.prompt, Rect(740, 516, 440, 48))
 
     def test_the_launch_button_sits_above_the_dock(self):
         talon, grid, soundless = start_soundless()

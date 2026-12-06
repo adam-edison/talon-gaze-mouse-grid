@@ -90,17 +90,13 @@ class LaunchRectTest(unittest.TestCase):
 
 
 class PromptRectTest(unittest.TestCase):
-    def test_the_prompt_is_centred_under_the_launch_button(self):
-        rect = prompt_rect(screen(1920, 1080), Rect(1045, 0, 70, 70), 440, 48, 10)
-        self.assertEqual(rect, Rect(860, 80, 440, 48))
+    def test_the_prompt_is_centred_on_the_screen(self):
+        rect = prompt_rect(screen(1920, 1080), 440, 48)
+        self.assertEqual(rect, Rect(740, 516, 440, 48))
 
-    def test_the_prompt_goes_above_a_launch_button_at_the_bottom_of_the_screen(self):
-        rect = prompt_rect(screen(1920, 1080), Rect(1045, 1010, 70, 70), 440, 48, 10)
-        self.assertEqual(rect, Rect(860, 952, 440, 48))
-
-    def test_the_prompt_stays_on_screen_beside_a_launch_button_in_a_corner(self):
-        rect = prompt_rect(screen(1920, 1080), Rect(1850, 0, 70, 70), 440, 48, 10)
-        self.assertEqual(rect, Rect(1480, 80, 440, 48))
+    def test_the_prompt_is_centred_in_a_screen_area_that_leaves_out_the_menu_bar_and_the_dock(self):
+        rect = prompt_rect(Rect(0, 25, 1920, 975), 440, 48)
+        self.assertEqual(rect, Rect(740, 488.5, 440, 48))
 
 
 class FitGridTest(unittest.TestCase):

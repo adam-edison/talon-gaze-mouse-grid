@@ -61,8 +61,8 @@ While soundless mode is on, control mouse stays on and the cursor follows your g
 
 ### How a soundless click goes
 
-1. A launch button with a crosshair icon is always on screen, in the middle of the bottom edge by default. Look at it for 2 seconds. It turns blue, and the prompt "Look at your target and hold still" appears next to it.
-2. Look at your target and hold your gaze still. A blue ring appears around your gaze and shrinks while your gaze stays within 60 pixels. When the ring is gone, after 1.5 seconds, the grid opens zoomed around that point. Moving your gaze farther restarts the ring at the new point. To stop waiting instead, look at the blue launch button for 2 seconds again.
+1. A launch button with a crosshair icon is always on screen, in the middle of the bottom edge by default. Look at it for 2 seconds. It turns blue, and the prompt "Look at your target and hold still" appears in the middle of the screen.
+2. Look at your target and hold your gaze still. Holding your gaze on the prompt does not count. For a target under the prompt, look just above or below the prompt: the grid opens over a large area around that point, so the target is inside the grid. A blue ring appears around your gaze and shrinks while your gaze stays within 60 pixels. When the ring is gone, after 1.5 seconds, the grid opens zoomed around that point. Moving your gaze farther restarts the ring at the new point. To stop waiting instead, look at the blue launch button for 2 seconds again.
 3. The toolbar appears on all four sides of the grid, with Zoom selected.
 4. Look at a grid cell for 1 second to zoom into it. Repeat until the target is easy to hit.
 5. Look at an action button, such as Left, for 1.5 seconds. That button turns blue.

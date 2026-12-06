@@ -35,7 +35,6 @@ LAUNCH_BUTTON = "launch"
 NO_DWELL = DwellState(None, 0.0, False)
 PROMPT_WIDTH = 440
 PROMPT_HEIGHT = 48
-PROMPT_GAP = 10
 
 
 @dataclass(frozen=True)
@@ -259,10 +258,9 @@ class SoundlessMode:
         return Target(LAUNCH_BUTTON, rect, dwell_ms)
 
     def prompt_area(self):
-        """Return the area of the prompt that tells the user to look at the target, next to the launch button."""
+        """Return the area of the prompt that tells the user to look at the target, in the middle of the screen area without the menu bar and the Dock."""
         screen = self.talon.main_screen_visible_rect()
-        launch = self.launch_target().rect
-        return prompt_rect(screen, launch, PROMPT_WIDTH, PROMPT_HEIGHT, PROMPT_GAP)
+        return prompt_rect(screen, PROMPT_WIDTH, PROMPT_HEIGHT)
 
     def toolbar(self):
         """Return the toolbar button targets around the drawn grid."""
