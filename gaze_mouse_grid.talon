@@ -10,5 +10,8 @@ gaze grid: user.gaze_grid_toggle()
 # Say "gaze grid close" to close without clicking
 gaze grid close: user.gaze_grid_close()
 
+# Say "gaze grid soundless" to turn soundless mode on or off
+gaze grid soundless: user.gaze_grid_soundless_toggle()
+
 # Short "kuh" sound toggles the grid open/closed
 parrot(kuh): user.gaze_grid_toggle()

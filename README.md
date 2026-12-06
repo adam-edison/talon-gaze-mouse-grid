@@ -47,19 +47,22 @@ You can close the grid without clicking by saying **"gaze grid"** or **"gaze gri
 
 Soundless mode is for users who can't make parrot sounds. Every step is done by looking. Looking at a button or a grid cell for a set time, called a dwell, selects it. A blue fill rises inside the button or cell while the dwell runs, and the action happens when the fill is full.
 
-Turn it on in your own `.talon` settings file:
+Say **"gaze grid soundless"** to turn soundless mode on or off.
+
+To have soundless mode on whenever Talon starts, change this line in `gaze_mouse_grid_settings.talon`:
 
 ```talon
-settings():
     user.gaze_grid_soundless = true
 ```
 
-While soundless mode is on, control mouse stays on and the cursor follows your gaze. Turning the setting off closes the overlay and puts control mouse back the way it was. The change takes effect within half a second, without a restart.
+The setting turns soundless mode on or off when Talon starts and whenever the setting changes. A setting change takes effect within half a second, without a restart. The voice command works at any time, whatever the setting is.
+
+While soundless mode is on, control mouse stays on and the cursor follows your gaze. Turning soundless mode off closes the overlay and puts control mouse back the way it was.
 
 ### How a soundless click goes
 
-1. A launch button with a crosshair icon is always on screen, at the top of the screen by default. Look at it for 2 seconds. It turns blue.
-2. Look at your target and hold your gaze still. After 600 ms, the grid opens zoomed around that point. To stop waiting instead, look at the blue launch button for 2 seconds again.
+1. A launch button with a crosshair icon is always on screen, at the top of the screen by default. Look at it for 2 seconds. It turns blue, and the prompt "Look at your target and hold still" appears under it.
+2. Look at your target and hold your gaze still. A blue ring appears around your gaze and shrinks while your gaze stays within 60 pixels. When the ring is gone, after 1.5 seconds, the grid opens zoomed around that point. Moving your gaze farther restarts the ring at the new point. To stop waiting instead, look at the blue launch button for 2 seconds again.
 3. The toolbar appears on all four sides of the grid, with Zoom selected.
 4. Look at a grid cell for 1 second to zoom into it. Repeat until the target is easy to hit.
 5. Look at an action button, such as Left, for 1.5 seconds. That button turns blue.
@@ -95,6 +98,7 @@ Opening the grid with a voice command or a parrot sound while soundless mode is 
 
 - **gaze grid** — toggle grid open/closed
 - **gaze grid close** — close the grid without clicking
+- **gaze grid soundless** — turn soundless mode on or off
 
 ### Parrot sounds (always available)
 
@@ -127,17 +131,17 @@ All settings have sensible defaults. Override any setting by creating a `.talon`
 
 | Setting | Default | What it does |
 |---|---|---|
-| `user.gaze_grid_soundless` | `false` | Turns on the launch button, the toolbar, dwell selection, and the gaze-following cursor |
+| `user.gaze_grid_soundless` | `false` | Turns soundless mode on or off when Talon starts and whenever the setting changes |
 | `user.gaze_grid_launch_dwell_time` | `"2000ms"` | How long to look at the launch button to start a click |
-| `user.gaze_grid_fixation_time` | `"600ms"` | How long the gaze must hold still on the target before the grid opens there |
+| `user.gaze_grid_fixation_time` | `"1500ms"` | How long the gaze must hold still on the target before the grid opens there |
 | `user.gaze_grid_toolbar_dwell_time` | `"1500ms"` | How long to look at a toolbar button to select it |
 | `user.gaze_grid_cell_dwell_time` | `"1000ms"` | How long to look at a grid cell to zoom into it or to perform the selected action |
 | `user.gaze_grid_dwell_radius` | `60` | How far in pixels the gaze may move during a fixation |
 | `user.gaze_grid_dwell_fill_color` | `"3399ff66"` | Dwell fill color in RRGGBBAA hex format |
 | `user.gaze_grid_launch_x` | `0.5625` | Horizontal centre of the launch button, as a fraction of the screen width |
 | `user.gaze_grid_launch_y` | `0.0` | Top edge of the launch button, as a fraction of the screen height |
-| `user.gaze_grid_launch_width` | `200` | Launch button width in pixels |
-| `user.gaze_grid_launch_height` | `200` | Launch button height in pixels |
+| `user.gaze_grid_launch_width` | `70` | Launch button width in pixels |
+| `user.gaze_grid_launch_height` | `70` | Launch button height in pixels |
 | `user.gaze_grid_toolbar_button_size` | `120` | Width and height of each toolbar button in pixels |
 
 The launch button always stays on screen, whatever the position and size settings are. In soundless mode, `user.gaze_grid_display_ratio` is the largest share of the screen the grid takes. The grid shrinks when needed so the toolbar fits around it.

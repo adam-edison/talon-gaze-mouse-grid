@@ -75,7 +75,7 @@ mod.setting(
     "gaze_grid_soundless",
     type=bool,
     default=False,
-    desc="Turn on the launch button, the toolbar, dwell selection and the gaze-following cursor",
+    desc="Turn soundless mode on when Talon starts or when this setting changes. The \"gaze grid soundless\" voice command also turns soundless mode on and off",
 )
 mod.setting(
     "gaze_grid_launch_dwell_time",
@@ -86,7 +86,7 @@ mod.setting(
 mod.setting(
     "gaze_grid_fixation_time",
     type=str,
-    default="600ms",
+    default="1500ms",
     desc="How long the gaze must hold still on the target before the grid opens there",
 )
 mod.setting(
@@ -128,13 +128,13 @@ mod.setting(
 mod.setting(
     "gaze_grid_launch_width",
     type=int,
-    default=200,
+    default=70,
     desc="Launch button width in pixels",
 )
 mod.setting(
     "gaze_grid_launch_height",
     type=int,
-    default=200,
+    default=70,
     desc="Launch button height in pixels",
 )
 mod.setting(
@@ -235,6 +235,10 @@ class GazeGridActions:
     def gaze_grid_click():
         """Click at the target location and close the grid"""
         gaze_grid.click()
+
+    def gaze_grid_soundless_toggle():
+        """Turn soundless mode off when it is on, and on when it is off"""
+        soundless.toggle()
 
     def gaze_grid_drag_start():
         """Mark the target location as the drag source and close the grid, without pressing a mouse button"""

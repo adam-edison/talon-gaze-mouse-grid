@@ -39,15 +39,18 @@ settings():
     user.gaze_grid_debug_capture = false
 
     # Soundless mode: open the grid, zoom and click by looking alone.
-    # true shows a launch button, a toolbar around the grid, and dwell fills,
+    # Soundless mode shows a launch button, a toolbar around the grid, and dwell fills,
     # and keeps control mouse on so the cursor follows your gaze.
+    # This setting turns soundless mode on or off when Talon starts and whenever the setting changes.
+    # Say "gaze grid soundless" to turn soundless mode on or off at any time.
     user.gaze_grid_soundless = false
 
     # How long to look at the launch button to start a click.
     user.gaze_grid_launch_dwell_time = "2000ms"
 
     # How long the gaze must hold still on the target before the grid opens there.
-    user.gaze_grid_fixation_time = "600ms"
+    # A blue ring around the gaze shrinks while the gaze holds still.
+    user.gaze_grid_fixation_time = "1500ms"
 
     # How long to look at a toolbar button to select it.
     user.gaze_grid_toolbar_dwell_time = "1500ms"
@@ -70,8 +73,8 @@ settings():
     user.gaze_grid_launch_y = 0.0
 
     # Launch button size in pixels.
-    user.gaze_grid_launch_width = 200
-    user.gaze_grid_launch_height = 200
+    user.gaze_grid_launch_width = 70
+    user.gaze_grid_launch_height = 70
 
     # Width and height of each toolbar button in pixels.
     user.gaze_grid_toolbar_button_size = 120

@@ -162,6 +162,13 @@ class FixationTest(unittest.TestCase):
         fixate(tracker, [((100, 100), 0), ((100, 100), 600)])
         self.assertIsNone(tracker.update((100, 100), 616))
 
+    def test_progress_counts_from_the_anchor_and_is_zero_without_an_anchor(self):
+        tracker = new_fixation_tracker()
+        before_any_sample = tracker.progress(0)
+        fixate(tracker, [((100, 100), 1000), ((110, 100), 1150)])
+        result = {"before any sample": before_any_sample, "a quarter in": tracker.progress(1150)}
+        self.assertEqual(result, {"before any sample": 0.0, "a quarter in": 0.25})
+
 
 class FillRectTest(unittest.TestCase):
     def test_an_empty_fill_has_no_height_and_sits_on_the_bottom_edge(self):

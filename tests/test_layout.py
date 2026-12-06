@@ -17,6 +17,7 @@ if not RUNNING_IN_TALON:
         fit_grid,
         icon_rect,
         launch_rect,
+        prompt_rect,
         toolbar_targets,
     )
 
@@ -61,24 +62,38 @@ def overlaps(a, b):
 
 class LaunchRectTest(unittest.TestCase):
     def test_default_is_flush_with_the_top_and_centred_on_the_fifth_eighth_at_1920(self):
-        rect = launch_rect(screen(1920, 1080), 0.5625, 0.0, 200, 200)
-        self.assertEqual(rect, Rect(980, 0, 200, 200))
+        rect = launch_rect(screen(1920, 1080), 0.5625, 0.0, 70, 70)
+        self.assertEqual(rect, Rect(1045, 0, 70, 70))
 
     def test_default_is_flush_with_the_top_and_centred_on_the_fifth_eighth_at_2560(self):
-        rect = launch_rect(screen(2560, 1440), 0.5625, 0.0, 200, 200)
-        self.assertEqual(rect, Rect(1340, 0, 200, 200))
+        rect = launch_rect(screen(2560, 1440), 0.5625, 0.0, 70, 70)
+        self.assertEqual(rect, Rect(1405, 0, 70, 70))
 
     def test_positions_past_the_bottom_right_are_kept_on_screen(self):
-        rect = launch_rect(screen(1920, 1080), 1.2, 1.5, 200, 200)
-        self.assertEqual(rect, Rect(1720, 880, 200, 200))
+        rect = launch_rect(screen(1920, 1080), 1.2, 1.5, 70, 70)
+        self.assertEqual(rect, Rect(1850, 1010, 70, 70))
 
     def test_positions_past_the_top_left_are_kept_on_screen(self):
-        rect = launch_rect(screen(1920, 1080), -0.5, -0.5, 200, 200)
-        self.assertEqual(rect, Rect(0, 0, 200, 200))
+        rect = launch_rect(screen(1920, 1080), -0.5, -0.5, 70, 70)
+        self.assertEqual(rect, Rect(0, 0, 70, 70))
 
     def test_a_button_larger_than_the_screen_is_shrunk_to_the_screen(self):
         rect = launch_rect(screen(1920, 1080), 0.5625, 0.0, 3000, 2000)
         self.assertEqual(rect, Rect(0, 0, 1920, 1080))
+
+
+class PromptRectTest(unittest.TestCase):
+    def test_the_prompt_is_centred_under_the_launch_button(self):
+        rect = prompt_rect(screen(1920, 1080), Rect(1045, 0, 70, 70), 440, 48, 10)
+        self.assertEqual(rect, Rect(860, 80, 440, 48))
+
+    def test_the_prompt_goes_above_a_launch_button_at_the_bottom_of_the_screen(self):
+        rect = prompt_rect(screen(1920, 1080), Rect(1045, 1010, 70, 70), 440, 48, 10)
+        self.assertEqual(rect, Rect(860, 952, 440, 48))
+
+    def test_the_prompt_stays_on_screen_beside_a_launch_button_in_a_corner(self):
+        rect = prompt_rect(screen(1920, 1080), Rect(1850, 0, 70, 70), 440, 48, 10)
+        self.assertEqual(rect, Rect(1480, 80, 440, 48))
 
 
 class FitGridTest(unittest.TestCase):

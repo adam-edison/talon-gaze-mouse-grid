@@ -7,6 +7,9 @@ mode: user.gaze_mouse_grid
 gaze grid: user.gaze_grid_toggle()
 gaze grid close: user.gaze_grid_close()
 
+# Say "gaze grid soundless" to turn soundless mode on or off
+gaze grid soundless: user.gaze_grid_soundless_toggle()
+
 # "kuh" toggles grid closed (same sound as opening)
 parrot(kuh): user.gaze_grid_toggle()
 

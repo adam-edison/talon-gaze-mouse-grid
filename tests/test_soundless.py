@@ -2,7 +2,7 @@
 
 Each test drives soundless mode frame by frame through FakeTalon, with made-up gaze
 points and timestamps. The screen is 1920 x 1080 with the default settings, so the
-launch button is at (980, 0, 200, 200). A grid opened around TARGET is drawn at
+launch button is at (1045, 0, 70, 70). A grid opened around TARGET is drawn at
 (480, 270, 960, 540), with the toolbar buttons laid out around it.
 
 Talon loads every .py file in the user folder, including this one. Inside Talon the
@@ -20,16 +20,17 @@ if not RUNNING_IN_TALON:
     from gaze_grid.dwell import fill_rect
     from gaze_grid.flow import GRID_OPEN, IDLE, WAITING_FOR_FIXATION
     from gaze_grid.geometry import Rect
-    from gaze_grid.soundless import EMPTY_VIEW, ButtonView, OverlayView, SoundlessMode
+    from gaze_grid.soundless import EMPTY_VIEW, ButtonView, FixationRing, OverlayView, SoundlessMode
 
 FRAME_MS = 16
 WAIT_AFTER_A_DWELL_MS = 400 + 150
 LAUNCH_DWELL_MS = 2000
 TOOLBAR_DWELL_MS = 1500
 CELL_DWELL_MS = 1000
-FIXATION_MS = 600
+FIXATION_MS = 1500
 
-LAUNCH = (1080, 100)
+LAUNCH = (1080, 35)
+PROMPT = (1080, 100)
 TARGET = (700, 600)
 OPENED_RECT = (220, 330, 960, 540)
 MIDDLE_CELL = (880, 495)
@@ -115,7 +116,7 @@ class StartStopTest(unittest.TestCase):
         talon, grid, soundless = start_soundless()
         talon.run_frame((0, 1000), 0)
         expected_view = OverlayView(
-            buttons=(ButtonView("launch", Rect(980, 0, 200, 200), False, False),),
+            buttons=(ButtonView("launch", Rect(1045, 0, 70, 70), False, False),),
             fill=None,
             drag_marker=None,
         )
@@ -160,6 +161,43 @@ class StartStopTest(unittest.TestCase):
         self.assertEqual(talon.inputs, [])
 
 
+def soundless_with_setting_off():
+    """Check the soundless setting while it is off, so soundless mode stays off."""
+    talon = FakeTalon(modes=("command", "dictation"))
+    grid = GazeMouseGrid(talon)
+    soundless = SoundlessMode(talon, grid)
+    soundless.sync_with_setting()
+    return talon, grid, soundless
+
+
+def on_or_off(talon, soundless):
+    """Return whether soundless mode is running and whether its overlay is open, as one object to compare."""
+    return {"running": soundless.running, "overlay open": talon.overlay["open"]}
+
+
+class VoiceToggleTest(unittest.TestCase):
+    def test_the_voice_command_turns_soundless_mode_on_while_the_setting_is_off(self):
+        talon, grid, soundless = soundless_with_setting_off()
+        soundless.toggle()
+        soundless.sync_with_setting()
+        self.assertEqual(on_or_off(talon, soundless), {"running": True, "overlay open": True})
+
+    def test_the_voice_command_turns_soundless_mode_off_while_the_setting_is_on(self):
+        talon, grid, soundless = start_soundless()
+        soundless.toggle()
+        soundless.sync_with_setting()
+        self.assertEqual(on_or_off(talon, soundless), {"running": False, "overlay open": False})
+
+    def test_a_setting_change_after_the_voice_command_applies_the_new_setting(self):
+        talon, grid, soundless = soundless_with_setting_off()
+        soundless.toggle()
+        talon.settings["user.gaze_grid_soundless"] = True
+        soundless.sync_with_setting()
+        talon.settings["user.gaze_grid_soundless"] = False
+        soundless.sync_with_setting()
+        self.assertEqual(on_or_off(talon, soundless), {"running": False, "overlay open": False})
+
+
 class LaunchTest(unittest.TestCase):
     def test_glancing_at_the_launch_button_for_under_the_dwell_time_does_nothing(self):
         talon, grid, soundless = start_soundless()
@@ -171,7 +209,7 @@ class LaunchTest(unittest.TestCase):
         talon, grid, soundless = start_soundless()
         talon.run_frame(LAUNCH, 0)
         talon.run_frame(LAUNCH, 1150)
-        self.assertEqual(soundless.view.fill, fill_rect(Rect(980, 0, 200, 200), 0.5))
+        self.assertEqual(soundless.view.fill, fill_rect(Rect(1045, 0, 70, 70), 0.5))
 
     def test_a_full_launch_dwell_turns_the_launch_button_blue_and_waits_for_a_fixation(self):
         talon, grid, soundless = start_soundless()
@@ -179,7 +217,7 @@ class LaunchTest(unittest.TestCase):
         result = {"step": soundless.flow.state, "buttons": soundless.view.buttons}
         expected = {
             "step": WAITING_FOR_FIXATION,
-            "buttons": (ButtonView("launch", Rect(980, 0, 200, 200), True, False),),
+            "buttons": (ButtonView("launch", Rect(1045, 0, 70, 70), True, False),),
         }
         self.assertEqual(result, expected)
 
@@ -194,6 +232,36 @@ class LaunchTest(unittest.TestCase):
             "modes": {"command", "dictation"},
             "control mouse": True,
         })
+
+    def test_waiting_for_a_fixation_shows_the_prompt_under_the_launch_button(self):
+        talon, grid, soundless = start_soundless()
+        look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
+        self.assertEqual(soundless.view.prompt, Rect(860, 80, 440, 48))
+
+    def test_the_fixation_ring_shrinks_around_the_gaze_while_the_gaze_holds_still(self):
+        talon, grid, soundless = start_soundless()
+        look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
+        start = talon.now + FRAME_MS
+        talon.run_frame(TARGET, start)
+        talon.run_frame(TARGET, start + FIXATION_MS / 2)
+        self.assertEqual(soundless.view.fixation_ring, FixationRing(TARGET, 30.0))
+
+    def test_glancing_at_the_target_for_under_the_fixation_time_opens_nothing(self):
+        talon, grid, soundless = start_soundless()
+        look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
+        start = talon.now + FRAME_MS
+        talon.run_frame(TARGET, start)
+        talon.run_frame(TARGET, start + FIXATION_MS - 100)
+        talon.run_frame((1500, 900), start + FIXATION_MS)
+        result = {"grid open": grid.is_open(), "step": soundless.flow.state}
+        self.assertEqual(result, {"grid open": False, "step": WAITING_FOR_FIXATION})
+
+    def test_reading_the_prompt_does_not_open_the_grid_on_the_prompt(self):
+        talon, grid, soundless = start_soundless()
+        look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
+        fixate(talon, PROMPT)
+        result = {"grid open": grid.is_open(), "ring": soundless.view.fixation_ring}
+        self.assertEqual(result, {"grid open": False, "ring": None})
 
     def test_a_second_launch_dwell_stops_waiting(self):
         talon, grid, soundless = start_soundless()

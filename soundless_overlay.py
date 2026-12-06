@@ -1,4 +1,4 @@
-"""Drawing for the soundless mode overlay: the launch button, the toolbar, the dwell fill and the drag source marker.
+"""Drawing for the soundless mode overlay: the buttons, the dwell fill, the drag source marker, the prompt and the fixation ring.
 
 SoundlessMode in gaze_grid/soundless.py decides what to show. This file only draws that view on a Talon canvas.
 """
@@ -21,6 +21,10 @@ LABEL_COLOR = "ffffffff"
 LABEL_TEXT_SIZE = 18
 MARKER_COLOR = "1f6fd1ff"
 MARKER_RADIUS = 12
+PROMPT_TEXT = "Look at your target and hold still"
+PROMPT_TEXT_SIZE = 22
+RING_COLOR = "1f6fd1ff"
+RING_WIDTH = 4
 
 LABELS = {
     "launch": "Start",
@@ -43,12 +47,14 @@ _loaded_icons = {}
 
 
 def draw_overlay_view(c, view):
-    """Draw every button in the view, then the dwell fill, then the drag source marker."""
+    """Draw every button in the view, then the dwell fill, the drag source marker, the prompt and the fixation ring."""
     for button in view.buttons:
         draw_button(c, button)
 
     draw_fill(c, view.fill)
     draw_drag_marker(c, view.drag_marker)
+    draw_prompt(c, view.prompt)
+    draw_fixation_ring(c, view.fixation_ring)
 
 
 def draw_button(c, button):
@@ -107,13 +113,18 @@ def read_icon_file(path):
 def draw_label(c, button):
     """Draw the button's text label centred in the button."""
     text = LABELS.get(button.button_id, button.button_id)
+    draw_centred_text(c, text, LABEL_TEXT_SIZE, button.rect)
+
+
+def draw_centred_text(c, text, text_size, rect):
+    """Draw text in the label color, centred in rect."""
     paint = c.paint
     paint.color = LABEL_COLOR
     paint.style = Paint.Style.FILL
-    paint.textsize = LABEL_TEXT_SIZE
+    paint.textsize = text_size
     text_rect = paint.measure_text(text)[1]
-    center_x = button.rect.x + button.rect.width / 2
-    center_y = button.rect.y + button.rect.height / 2
+    center_x = rect.x + rect.width / 2
+    center_y = rect.y + rect.height / 2
     c.draw_text(text, center_x - text_rect.center.x, center_y - text_rect.center.y)
 
 
@@ -142,3 +153,24 @@ def draw_drag_marker(c, point):
     paint.color = MARKER_COLOR
     paint.style = Paint.Style.FILL
     c.draw_circle(point[0], point[1], MARKER_RADIUS)
+
+
+def draw_prompt(c, area):
+    """Draw the prompt that tells the user to look at the target: white text on a dark box."""
+    if area is None:
+        return
+
+    fill_area(c, area, BUTTON_COLOR)
+    draw_centred_text(c, PROMPT_TEXT, PROMPT_TEXT_SIZE, area)
+
+
+def draw_fixation_ring(c, ring):
+    """Draw the fixation ring as a blue circle outline."""
+    if ring is None or ring.radius <= 0:
+        return
+
+    paint = c.paint
+    paint.color = RING_COLOR
+    paint.style = Paint.Style.STROKE
+    paint.stroke_width = RING_WIDTH
+    c.draw_circle(ring.center[0], ring.center[1], ring.radius)

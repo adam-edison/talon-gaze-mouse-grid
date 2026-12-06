@@ -28,6 +28,26 @@ def launch_rect(screen_rect, center_x_fraction, top_fraction, width, height):
     return Rect(left, top, width, height)
 
 
+def prompt_rect(screen_rect, launch, width, height, gap):
+    """Return the area of the prompt shown while soundless mode waits for a fixation.
+
+    The prompt is centred under the launch button, gap pixels away, and kept inside screen_rect.
+    """
+    centre_x = launch.x + launch.width / 2
+    left = clamp(centre_x - width / 2, screen_rect.x, screen_rect.x + screen_rect.width - width)
+    top = prompt_top(screen_rect, launch, height, gap)
+    return Rect(left, top, width, height)
+
+
+def prompt_top(screen_rect, launch, height, gap):
+    """Return the prompt's top edge: under the launch button, or above the button when there is no room under it."""
+    below = launch.y + launch.height + gap
+    if below + height <= screen_rect.y + screen_rect.height:
+        return below
+
+    return launch.y - gap - height
+
+
 def fit_grid(screen_rect, target_rect, ratio, button_size):
     """Return the drawn grid area, shrunk when needed so a row of buttons fits on each side.
 
