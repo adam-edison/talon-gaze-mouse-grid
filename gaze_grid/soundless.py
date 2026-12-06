@@ -218,9 +218,9 @@ class SoundlessMode:
         return self.dwell.update(target.target_id, target.dwell_ms, now_ms)
 
     def launch_target(self):
-        """Return the launch button target, placed by the launch settings."""
+        """Return the launch button target, placed by the launch settings inside the screen area without the menu bar and the Dock."""
         rect = launch_rect(
-            self.talon.main_screen_rect(),
+            self.talon.main_screen_visible_rect(),
             self.talon.setting("user.gaze_grid_launch_x"),
             self.talon.setting("user.gaze_grid_launch_y"),
             self.talon.setting("user.gaze_grid_launch_width"),
@@ -231,7 +231,7 @@ class SoundlessMode:
 
     def prompt_area(self):
         """Return the area of the prompt that tells the user to look at the target, next to the launch button."""
-        screen = self.talon.main_screen_rect()
+        screen = self.talon.main_screen_visible_rect()
         launch = self.launch_target().rect
         return prompt_rect(screen, launch, PROMPT_WIDTH, PROMPT_HEIGHT, PROMPT_GAP)
 

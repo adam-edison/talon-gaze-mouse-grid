@@ -58,6 +58,11 @@ class TalonAdapter:
         rect = ui.screens()[0].rect
         return GridRect(rect.x, rect.y, rect.width, rect.height)
 
+    def main_screen_visible_rect(self):
+        """Return the main screen area without the menu bar and the Dock."""
+        rect = ui.screens()[0].visible_rect
+        return GridRect(rect.x, rect.y, rect.width, rect.height)
+
     def setting(self, name):
         return settings.get(name)
 

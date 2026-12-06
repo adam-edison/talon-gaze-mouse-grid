@@ -61,13 +61,21 @@ def overlaps(a, b):
 
 
 class LaunchRectTest(unittest.TestCase):
-    def test_default_is_flush_with_the_top_and_centred_on_the_fifth_eighth_at_1920(self):
-        rect = launch_rect(screen(1920, 1080), 0.5625, 0.0, 70, 70)
-        self.assertEqual(rect, Rect(1045, 0, 70, 70))
+    def test_default_is_flush_with_the_bottom_in_the_middle_at_1920(self):
+        rect = launch_rect(screen(1920, 1080), 0.5, 1.0, 70, 70)
+        self.assertEqual(rect, Rect(925, 1010, 70, 70))
 
-    def test_default_is_flush_with_the_top_and_centred_on_the_fifth_eighth_at_2560(self):
-        rect = launch_rect(screen(2560, 1440), 0.5625, 0.0, 70, 70)
-        self.assertEqual(rect, Rect(1405, 0, 70, 70))
+    def test_default_is_flush_with_the_bottom_in_the_middle_at_2560(self):
+        rect = launch_rect(screen(2560, 1440), 0.5, 1.0, 70, 70)
+        self.assertEqual(rect, Rect(1245, 1370, 70, 70))
+
+    def test_the_fractions_place_the_centre_of_the_button(self):
+        rect = launch_rect(screen(1920, 1080), 0.25, 0.5, 70, 70)
+        self.assertEqual(rect, Rect(445, 505, 70, 70))
+
+    def test_the_button_stays_inside_a_screen_area_that_leaves_out_the_menu_bar_and_the_dock(self):
+        rect = launch_rect(Rect(0, 25, 1920, 975), 0.5, 1.0, 70, 70)
+        self.assertEqual(rect, Rect(925, 930, 70, 70))
 
     def test_positions_past_the_bottom_right_are_kept_on_screen(self):
         rect = launch_rect(screen(1920, 1080), 1.2, 1.5, 70, 70)

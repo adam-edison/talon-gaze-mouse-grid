@@ -30,8 +30,8 @@ DEFAULT_SETTINGS = {
     "user.gaze_grid_toolbar_dwell_time": "1500ms",
     "user.gaze_grid_cell_dwell_time": "1000ms",
     "user.gaze_grid_dwell_radius": 60,
-    "user.gaze_grid_launch_x": 0.5625,
-    "user.gaze_grid_launch_y": 0.0,
+    "user.gaze_grid_launch_x": 0.5,
+    "user.gaze_grid_launch_y": 1.0,
     "user.gaze_grid_launch_width": 70,
     "user.gaze_grid_launch_height": 70,
     "user.gaze_grid_toolbar_button_size": 120,
@@ -44,6 +44,7 @@ CLOSED_OVERLAY = {"open": False, "hidden": False}
 class FakeTalon:
     def __init__(self, modes=("command",), tracking=None):
         self.screen = Rect(0, 0, 1920, 1080)
+        self.visible_screen = self.screen
         self.settings = dict(DEFAULT_SETTINGS)
         self.modes = set(modes)
         self.tracking = tracking or NO_TRACKING
@@ -72,6 +73,9 @@ class FakeTalon:
 
     def main_screen_rect(self):
         return self.screen
+
+    def main_screen_visible_rect(self):
+        return self.visible_screen
 
     def setting(self, name):
         return self.settings[name]

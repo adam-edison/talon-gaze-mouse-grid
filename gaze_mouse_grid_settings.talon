@@ -64,13 +64,12 @@ settings():
     # Dwell fill color in RRGGBBAA hex format.
     user.gaze_grid_dwell_fill_color = "3399ff66"
 
-    # Horizontal centre of the launch button, as a fraction of the screen width.
-    # 0.5625 is the middle of the fifth of eight equal strips.
-    user.gaze_grid_launch_x = 0.5625
-
-    # Top edge of the launch button, as a fraction of the screen height.
-    # 0.0 is flush with the top of the screen.
-    user.gaze_grid_launch_y = 0.0
+    # Position of the launch button's centre, as fractions of the screen from the top-left corner.
+    # The button always stays on screen, above the Dock and below the menu bar.
+    # 0.5 and 1.0 put the button in the middle of the bottom edge.
+    # 0.5 and 0.0 put the button in the middle of the top edge.
+    user.gaze_grid_launch_x = 0.5
+    user.gaze_grid_launch_y = 1.0
 
     # Launch button size in pixels.
     user.gaze_grid_launch_width = 70

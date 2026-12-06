@@ -61,7 +61,7 @@ While soundless mode is on, control mouse stays on and the cursor follows your g
 
 ### How a soundless click goes
 
-1. A launch button with a crosshair icon is always on screen, at the top of the screen by default. Look at it for 2 seconds. It turns blue, and the prompt "Look at your target and hold still" appears under it.
+1. A launch button with a crosshair icon is always on screen, in the middle of the bottom edge by default. Look at it for 2 seconds. It turns blue, and the prompt "Look at your target and hold still" appears next to it.
 2. Look at your target and hold your gaze still. A blue ring appears around your gaze and shrinks while your gaze stays within 60 pixels. When the ring is gone, after 1.5 seconds, the grid opens zoomed around that point. Moving your gaze farther restarts the ring at the new point. To stop waiting instead, look at the blue launch button for 2 seconds again.
 3. The toolbar appears on all four sides of the grid, with Zoom selected.
 4. Look at a grid cell for 1 second to zoom into it. Repeat until the target is easy to hit.
@@ -138,13 +138,13 @@ All settings have sensible defaults. Override any setting by creating a `.talon`
 | `user.gaze_grid_cell_dwell_time` | `"1000ms"` | How long to look at a grid cell to zoom into it or to perform the selected action |
 | `user.gaze_grid_dwell_radius` | `60` | How far in pixels the gaze may move during a fixation |
 | `user.gaze_grid_dwell_fill_color` | `"3399ff66"` | Dwell fill color in RRGGBBAA hex format |
-| `user.gaze_grid_launch_x` | `0.5625` | Horizontal centre of the launch button, as a fraction of the screen width |
-| `user.gaze_grid_launch_y` | `0.0` | Top edge of the launch button, as a fraction of the screen height |
+| `user.gaze_grid_launch_x` | `0.5` | Horizontal centre of the launch button, as a fraction of the screen width from the left edge |
+| `user.gaze_grid_launch_y` | `1.0` | Vertical centre of the launch button, as a fraction of the screen height from the top edge |
 | `user.gaze_grid_launch_width` | `70` | Launch button width in pixels |
 | `user.gaze_grid_launch_height` | `70` | Launch button height in pixels |
 | `user.gaze_grid_toolbar_button_size` | `120` | Width and height of each toolbar button in pixels |
 
-The launch button always stays on screen, whatever the position and size settings are. In soundless mode, `user.gaze_grid_display_ratio` is the largest share of the screen the grid takes. The grid shrinks when needed so the toolbar fits around it.
+The launch button always stays on screen, above the Dock and below the menu bar, whatever the position and size settings are. The default position is the middle of the bottom edge. In soundless mode, `user.gaze_grid_display_ratio` is the largest share of the screen the grid takes. The grid shrinks when needed so the toolbar fits around it.
 
 ### Customizing sounds
 

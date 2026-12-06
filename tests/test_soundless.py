@@ -2,7 +2,7 @@
 
 Each test drives soundless mode frame by frame through FakeTalon, with made-up gaze
 points and timestamps. The screen is 1920 x 1080 with the default settings, so the
-launch button is at (1045, 0, 70, 70). A grid opened around TARGET is drawn at
+launch button is at (925, 1010, 70, 70). A grid opened around TARGET is drawn at
 (480, 270, 960, 540), with the toolbar buttons laid out around it.
 
 Talon loads every .py file in the user folder, including this one. Inside Talon the
@@ -29,8 +29,8 @@ TOOLBAR_DWELL_MS = 1500
 CELL_DWELL_MS = 1000
 FIXATION_MS = 1500
 
-LAUNCH = (1080, 35)
-PROMPT = (1080, 100)
+LAUNCH = (960, 1045)
+PROMPT = (960, 975)
 TARGET = (700, 600)
 OPENED_RECT = (220, 330, 960, 540)
 MIDDLE_CELL = (880, 495)
@@ -116,7 +116,7 @@ class StartStopTest(unittest.TestCase):
         talon, grid, soundless = start_soundless()
         talon.run_frame((0, 1000), 0)
         expected_view = OverlayView(
-            buttons=(ButtonView("launch", Rect(1045, 0, 70, 70), False, False),),
+            buttons=(ButtonView("launch", Rect(925, 1010, 70, 70), False, False),),
             fill=None,
             drag_marker=None,
         )
@@ -209,7 +209,7 @@ class LaunchTest(unittest.TestCase):
         talon, grid, soundless = start_soundless()
         talon.run_frame(LAUNCH, 0)
         talon.run_frame(LAUNCH, 1150)
-        self.assertEqual(soundless.view.fill, fill_rect(Rect(1045, 0, 70, 70), 0.5))
+        self.assertEqual(soundless.view.fill, fill_rect(Rect(925, 1010, 70, 70), 0.5))
 
     def test_a_full_launch_dwell_turns_the_launch_button_blue_and_waits_for_a_fixation(self):
         talon, grid, soundless = start_soundless()
@@ -217,7 +217,7 @@ class LaunchTest(unittest.TestCase):
         result = {"step": soundless.flow.state, "buttons": soundless.view.buttons}
         expected = {
             "step": WAITING_FOR_FIXATION,
-            "buttons": (ButtonView("launch", Rect(1045, 0, 70, 70), True, False),),
+            "buttons": (ButtonView("launch", Rect(925, 1010, 70, 70), True, False),),
         }
         self.assertEqual(result, expected)
 
@@ -233,10 +233,16 @@ class LaunchTest(unittest.TestCase):
             "control mouse": True,
         })
 
-    def test_waiting_for_a_fixation_shows_the_prompt_under_the_launch_button(self):
+    def test_waiting_for_a_fixation_shows_the_prompt_above_the_launch_button_at_the_bottom(self):
         talon, grid, soundless = start_soundless()
         look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
-        self.assertEqual(soundless.view.prompt, Rect(860, 80, 440, 48))
+        self.assertEqual(soundless.view.prompt, Rect(740, 952, 440, 48))
+
+    def test_the_launch_button_sits_above_the_dock(self):
+        talon, grid, soundless = start_soundless()
+        talon.visible_screen = Rect(0, 25, 1920, 975)
+        talon.run_frame((0, 500), 0)
+        self.assertEqual(soundless.view.buttons, (ButtonView("launch", Rect(925, 930, 70, 70), False, False),))
 
     def test_the_fixation_ring_shrinks_around_the_gaze_while_the_gaze_holds_still(self):
         talon, grid, soundless = start_soundless()

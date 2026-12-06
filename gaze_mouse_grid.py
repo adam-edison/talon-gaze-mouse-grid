@@ -116,14 +116,14 @@ mod.setting(
 mod.setting(
     "gaze_grid_launch_x",
     type=float,
-    default=0.5625,
-    desc="Horizontal centre of the launch button, as a fraction of the screen width",
+    default=0.5,
+    desc="Horizontal centre of the launch button, as a fraction of the screen width from the left edge (0.5 = middle)",
 )
 mod.setting(
     "gaze_grid_launch_y",
     type=float,
-    default=0.0,
-    desc="Top edge of the launch button, as a fraction of the screen height (0.0 = flush with the top)",
+    default=1.0,
+    desc="Vertical centre of the launch button, as a fraction of the screen height from the top edge (1.0 = flush with the bottom)",
 )
 mod.setting(
     "gaze_grid_launch_width",

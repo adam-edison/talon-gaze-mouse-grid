@@ -13,16 +13,16 @@ LEFT_BUTTON = "back"
 RIGHT_BUTTON = "cancel"
 
 
-def launch_rect(screen_rect, center_x_fraction, top_fraction, width, height):
+def launch_rect(screen_rect, center_x_fraction, center_y_fraction, width, height):
     """Return the launch button area, kept inside screen_rect for any setting values.
 
-    center_x_fraction places the button's horizontal centre as a fraction of the screen width.
-    top_fraction places the button's top edge as a fraction of the screen height.
+    center_x_fraction places the button's centre as a fraction of the screen width, from the left edge.
+    center_y_fraction places the button's centre as a fraction of the screen height, from the top edge.
     """
     width = clamp(width, 0, screen_rect.width)
     height = clamp(height, 0, screen_rect.height)
     left = screen_rect.x + center_x_fraction * screen_rect.width - width / 2
-    top = screen_rect.y + top_fraction * screen_rect.height
+    top = screen_rect.y + center_y_fraction * screen_rect.height - height / 2
     left = clamp(left, screen_rect.x, screen_rect.x + screen_rect.width - width)
     top = clamp(top, screen_rect.y, screen_rect.y + screen_rect.height - height)
     return Rect(left, top, width, height)
