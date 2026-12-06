@@ -8,12 +8,10 @@ from pathlib import Path
 from talon import settings
 from talon.skia import Image, Paint, Rect
 
-from .gaze_grid.layout import icon_rect
 from .talon_adapter import skia_rect
 
 ICONS_DIR = Path(__file__).parent / "icons"
-ICON_SHARE = 0.6
-SMALL_ICON_LIMIT = 32
+SMALL_FACE_LIMIT = 64
 BUTTON_COLOR = "202020cc"
 SELECTED_BUTTON_COLOR = "1f6fd1ee"
 DIMMED_COVER_COLOR = "202020aa"
@@ -37,13 +35,13 @@ LABELS = {
     "cmd": "Cmd",
     "shift": "Shift",
     "ctrl": "Ctrl",
-    "drag_start": "Grab",
-    "drag_end": "Drop",
+    "drag_start": "Drag from",
+    "drag_end": "Drag to",
     "back": "Back",
     "cancel": "Cancel",
 }
 
-_loaded_icons = {}
+_loaded_faces = {}
 
 
 def draw_overlay_view(c, view):
@@ -58,10 +56,10 @@ def draw_overlay_view(c, view):
 
 
 def draw_button(c, button):
-    """Draw one button: a dark square, blue when selected, with its icon, dimmed when not available."""
+    """Draw one button: a dark square, blue when selected, with its face, dimmed when not available."""
     background = SELECTED_BUTTON_COLOR if button.selected else BUTTON_COLOR
     fill_area(c, button.rect, background)
-    draw_icon_or_label(c, button)
+    draw_face_or_label(c, button)
     draw_dimmed_cover(c, button)
 
 
@@ -73,36 +71,38 @@ def fill_area(c, rect, color):
     c.draw_rect(skia_rect(rect))
 
 
-def draw_icon_or_label(c, button):
-    """Draw the button's icon. When the icon file could not be loaded, draw a text label instead."""
-    area = icon_rect(button.rect, ICON_SHARE)
-    image = load_icon(button.button_id, icon_file_size(area))
+def draw_face_or_label(c, button):
+    """Draw the button's face, the icon with its word label, over the whole button.
+
+    When the face file could not be loaded, draw a text label instead.
+    """
+    image = load_face(button.button_id, face_file_size(button.rect))
     if image is None:
         draw_label(c, button)
         return
 
     source = Rect(0, 0, image.width, image.height)
-    c.draw_image_rect(image, source, skia_rect(area))
+    c.draw_image_rect(image, source, skia_rect(button.rect))
 
 
-def icon_file_size(area):
-    """Return 64 for small icons and 128 for larger icons, so icons stay sharp on HiDPI screens."""
-    if area.width <= SMALL_ICON_LIMIT:
-        return 64
+def face_file_size(area):
+    """Return 128 for buttons up to 64 px wide and 256 for larger buttons, so faces stay sharp on HiDPI screens."""
+    if area.width <= SMALL_FACE_LIMIT:
+        return 128
 
-    return 128
+    return 256
 
 
-def load_icon(button_id, size):
-    """Return the icon image for a button, loading the PNG file once. Return None when the file cannot be loaded."""
+def load_face(button_id, size):
+    """Return the face image for a button, loading the PNG file once. Return None when the file cannot be loaded."""
     key = (button_id, size)
-    if key not in _loaded_icons:
-        _loaded_icons[key] = read_icon_file(ICONS_DIR / f"{button_id}-{size}.png")
+    if key not in _loaded_faces:
+        _loaded_faces[key] = read_face_file(ICONS_DIR / f"{button_id}-{size}.png")
 
-    return _loaded_icons[key]
+    return _loaded_faces[key]
 
 
-def read_icon_file(path):
+def read_face_file(path):
     """Load a PNG file as a skia image, or return None when loading fails."""
     try:
         return Image.load(str(path))

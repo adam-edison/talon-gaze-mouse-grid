@@ -76,7 +76,7 @@ After each action, the selection goes back to Zoom.
 | Side | Buttons |
 |---|---|
 | Top | Zoom, Left click, Right click, Middle click, Double click, Triple click |
-| Bottom | Cmd-click (macOS only), Shift-click, Ctrl-click, Drag start, Drag end |
+| Bottom | Cmd-click (macOS only), Shift-click, Ctrl-click, Drag from, Drag to |
 | Left | Back: undo the last zoom |
 | Right | Cancel: close the grid, forget the drag source, and select Zoom |
 
@@ -84,11 +84,11 @@ The modifier clicks hold the key down, left click, and release the key.
 
 ### Dragging
 
-1. Select **Drag start** and dwell on the source. A blue dot marks the source, and the grid closes. No mouse button goes down yet.
-2. Open the grid again from the launch button, zoom to the destination, select **Drag end**, and dwell on the destination.
+1. Select **Drag from** and dwell on the source. A blue dot marks the source, and the grid closes. No mouse button goes down yet.
+2. Open the grid again from the launch button, zoom to the destination, select **Drag to**, and dwell on the destination.
 3. The drag then runs in one go: press at the source, move to the destination in 10 steps, and release.
 
-Drag end is dimmed and does nothing until a source is marked.
+Drag to is dimmed and does nothing until a source is marked.
 
 Opening the grid with a voice command or a parrot sound while soundless mode is on pauses the soundless toolbar until that grid closes.
 
@@ -188,7 +188,7 @@ Talon loads every `.py` file in the user folder, including the test files. Insid
 
 ## Rendering the icons
 
-The toolbar icons are PNG files in `icons/`, rendered by `tools/render-icons.js` with Playwright. The script is JavaScript because Talon runs every `.py` file in the user folder. To render the icons again, run these commands from the `tools/` folder. They need Node.js:
+Each button's face is a PNG file in `icons/`, rendered by `tools/render-icons.js` with Playwright. A toolbar face is an icon with a word label under it. In the mouse icons, the mouse button in use is filled in amber. The script is JavaScript because Talon runs every `.py` file in the user folder. To render the icons again, run these commands from the `tools/` folder. They need Node.js:
 
 ```
 npm install
@@ -197,5 +197,5 @@ npm run render-icons
 
 ## Credits
 
-The toolbar icons are from [Phosphor Icons](https://phosphoricons.com) (MIT licence). The licence is in `icons/LICENSE-phosphor-icons`.
+The mouse icons are drawn by `tools/render-icons.js`. The other icons are from [Phosphor Icons](https://phosphoricons.com) (MIT licence). The licence is in `icons/LICENSE-phosphor-icons`.
 
