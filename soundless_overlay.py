@@ -1,6 +1,6 @@
-"""Drawing for the soundless mode overlay: the buttons, the dwell fill, the drag source marker, the prompt and the ring.
+"""Drawing for soundless mode: the buttons, the drag source marker and the prompt on the overlay canvas, and the dwell fill and the ring on the animation canvas.
 
-SoundlessMode in gaze_grid/soundless.py decides what to show. This file only draws that view on a Talon canvas.
+SoundlessMode in gaze_grid/soundless.py decides what to show. This file only draws those views on Talon canvases.
 """
 
 from pathlib import Path
@@ -8,6 +8,7 @@ from pathlib import Path
 from talon import settings
 from talon.skia import Image, Paint, Rect
 
+from .gaze_grid.soundless import RING_WIDTH
 from .talon_adapter import skia_rect
 
 ICONS_DIR = Path(__file__).parent / "icons"
@@ -22,7 +23,6 @@ MARKER_RADIUS = 12
 PROMPT_TEXT = "Look at your target and hold still"
 PROMPT_TEXT_SIZE = 22
 RING_COLOR = "1f6fd1ff"
-RING_WIDTH = 4
 
 LABELS = {
     "launch": "Start",
@@ -45,14 +45,21 @@ _loaded_faces = {}
 
 
 def draw_overlay_view(c, view):
-    """Draw every button in the view, then the dwell fill, the drag source marker, the prompt and the ring."""
+    """Draw every button in the view, then the drag source marker and the prompt."""
     for button in view.buttons:
         draw_button(c, button)
 
-    draw_fill(c, view.fill)
     draw_drag_marker(c, view.drag_marker)
     draw_prompt(c, view.prompt)
-    draw_ring(c, view.ring)
+
+
+def draw_animation_view(c, animation):
+    """Draw the dwell fill and the ring. Draw nothing when there is no animation."""
+    if animation is None:
+        return
+
+    draw_fill(c, animation.fill)
+    draw_ring(c, animation.ring)
 
 
 def draw_button(c, button):

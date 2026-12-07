@@ -11,7 +11,7 @@ from pathlib import Path
 from talon import actions, app, canvas, cron, ctrl, scope, screen, settings, ui
 from talon.skia import Rect
 
-from .frame_timing import frame_timing
+from .frame_timing import frame_timing, time_calls
 from .gaze_grid.controller import TrackingState
 from .gaze_grid.geometry import Rect as GridRect
 
@@ -45,13 +45,33 @@ def _append_debug_log(line: str):
 FRAME_INTERVAL = "16ms"
 
 
+def open_drawn_canvas(new_canvas, draw):
+    """Register draw on new_canvas, draw it once, and return it."""
+    new_canvas.register("draw", draw)
+    new_canvas.freeze()
+    return new_canvas
+
+
+def close_drawn_canvas(drawn_canvas, draw):
+    drawn_canvas.unregister("draw", draw)
+    drawn_canvas.close()
+
+
+@time_calls
 class TalonAdapter:
-    def __init__(self, draw, draw_overlay):
-        """draw draws the grid canvas, and draw_overlay draws the soundless overlay. Each receives a skia canvas."""
+    def __init__(self, draw, draw_overlay, draw_animation):
+        """draw draws the grid canvas, draw_overlay draws the soundless overlay, and draw_animation draws the fill and the ring.
+
+        Each receives a skia canvas, and draws in screen coordinates.
+        """
         self.draw = draw
         self.draw_overlay = draw_overlay
+        self.draw_animation = draw_animation
         self.canvas = None
         self.overlay = None
+        self.animation_canvas = None
+        self.animation_area = None
+        self.wanted_animation_area = None
         self.overlay_hidden = False
         self.frame_job = None
 
@@ -105,14 +125,20 @@ class TalonAdapter:
         self.frame_job = None
 
     def open_overlay(self):
-        self.overlay = canvas.Canvas.from_screen(ui.screens()[0])
-        self.overlay.register("draw", self.draw_overlay)
+        """Open the full-screen overlay canvas, then the animation canvas on top of it.
+
+        The animation canvas starts as 1 pixel and moves to each fill or ring area.
+        """
+        self.overlay = open_drawn_canvas(canvas.Canvas.from_screen(ui.screens()[0]), self.draw_overlay)
+        self.animation_canvas = open_drawn_canvas(canvas.Canvas.from_rect(Rect(0, 0, 1, 1)), self.draw_animation)
+        self.animation_area = None
+        self.wanted_animation_area = None
         self.overlay_hidden = False
-        self.overlay.freeze()
 
     def close_overlay(self):
-        self.overlay.unregister("draw", self.draw_overlay)
-        self.overlay.close()
+        close_drawn_canvas(self.animation_canvas, self.draw_animation)
+        close_drawn_canvas(self.overlay, self.draw_overlay)
+        self.animation_canvas = None
         self.overlay = None
 
     def redraw_overlay(self):
@@ -122,21 +148,49 @@ class TalonAdapter:
 
         self.overlay.freeze()
 
+    def redraw_animation(self, area):
+        """Move the animation canvas to area and draw it again, unless the overlay is closed or hidden for a grid screenshot.
+
+        When area is None, the canvas stays where it is and draws nothing.
+        """
+        self.wanted_animation_area = area
+        if self.animation_canvas is None or self.overlay_hidden:
+            return
+
+        self.draw_animation_canvas()
+
+    def draw_animation_canvas(self):
+        """Move the animation canvas to the wanted area, then draw it."""
+        self.move_animation_canvas(self.wanted_animation_area)
+        self.animation_canvas.freeze()
+
+    def move_animation_canvas(self, area):
+        """Move the animation canvas to area, unless the canvas is already there or there is nothing to draw."""
+        if area is None or area == self.animation_area:
+            return
+
+        self.animation_area = area
+        self.animation_canvas.rect = skia_rect(area)
+
     def hide_overlay(self):
+        """Hide the overlay and the animation canvas, so the grid screenshot does not show them."""
         if self.overlay is None:
             return
 
         self.overlay_hidden = True
         self.overlay.hide()
+        self.animation_canvas.hide()
 
     def show_overlay(self):
-        """Show the overlay again and draw it, which puts it on top of the grid canvas."""
+        """Show and draw the overlay, then the animation canvas, which puts both on top of the grid canvas in that order."""
         if self.overlay is None:
             return
 
         self.overlay_hidden = False
         self.overlay.show()
         self.overlay.freeze()
+        self.animation_canvas.show()
+        self.draw_animation_canvas()
 
     def show_cursor(self):
         ctrl.cursor_visible(True)

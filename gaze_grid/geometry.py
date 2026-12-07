@@ -4,6 +4,7 @@ Nothing in the gaze_grid folder imports Talon, so the unit tests in tests/ run i
 Functions accept any rect with x, y, width and height attributes, and return Rect.
 """
 
+import math
 from typing import NamedTuple
 
 
@@ -29,6 +30,15 @@ def rect_contains(rect, x, y):
     inside_x = rect.x <= x <= rect.x + rect.width
     inside_y = rect.y <= y <= rect.y + rect.height
     return inside_x and inside_y
+
+
+def covering_pixel_rect(rects):
+    """Return the smallest rect with edges on whole pixels that covers every rect in rects."""
+    left = math.floor(min(rect.x for rect in rects))
+    top = math.floor(min(rect.y for rect in rects))
+    right = math.ceil(max(rect.x + rect.width for rect in rects))
+    bottom = math.ceil(max(rect.y + rect.height for rect in rects))
+    return Rect(left, top, right - left, bottom - top)
 
 
 def _draw_size(screen_rect, aspect, ratio):

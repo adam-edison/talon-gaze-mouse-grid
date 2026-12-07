@@ -20,7 +20,7 @@ if not RUNNING_IN_TALON:
     from gaze_grid.dwell import fill_rect
     from gaze_grid.flow import GRID_OPEN, IDLE, WAITING_FOR_FIXATION
     from gaze_grid.geometry import Rect
-    from gaze_grid.soundless import EMPTY_VIEW, ButtonView, OverlayView, Ring, SoundlessMode
+    from gaze_grid.soundless import EMPTY_VIEW, AnimationView, ButtonView, OverlayView, Ring, SoundlessMode
 
 FRAME_MS = 16
 WAIT_AFTER_A_DWELL_MS = 400 + 150
@@ -123,7 +123,6 @@ class StartStopTest(unittest.TestCase):
         talon.run_frame((0, 1000), 0)
         expected_view = OverlayView(
             buttons=(ButtonView("launch", Rect(925, 1010, 70, 70), False, False),),
-            fill=None,
             drag_marker=None,
         )
         result = {
@@ -211,11 +210,24 @@ class LaunchTest(unittest.TestCase):
         talon.run_frame(LAUNCH, 1900)
         self.assertEqual(soundless.flow.state, IDLE)
 
-    def test_the_launch_button_fills_from_the_bottom_while_the_gaze_stays(self):
+    def test_the_launch_button_fills_from_the_bottom_on_an_animation_canvas_over_the_button(self):
         talon, grid, soundless = start_soundless()
         talon.run_frame(LAUNCH, 0)
         talon.run_frame(LAUNCH, 1150)
-        self.assertEqual(soundless.view.fill, fill_rect(Rect(925, 1010, 70, 70), 0.5))
+        launch_rect = Rect(925, 1010, 70, 70)
+        result = {"animation": soundless.animation, "animation canvas area": talon.animation_area}
+        expected = {
+            "animation": AnimationView(launch_rect, fill_rect(launch_rect, 0.5), None),
+            "animation canvas area": launch_rect,
+        }
+        self.assertEqual(result, expected)
+
+    def test_a_growing_fill_does_not_redraw_the_overlay(self):
+        talon, grid, soundless = start_soundless()
+        talon.run_frame(LAUNCH, 0)
+        redraws_before_the_fill = talon.overlay_redraws
+        run_frames(talon, [(LAUNCH, now) for now in range(FRAME_MS, 1500, FRAME_MS)])
+        self.assertEqual(talon.overlay_redraws, redraws_before_the_fill)
 
     def test_a_full_launch_dwell_turns_the_launch_button_blue_and_waits_for_a_fixation(self):
         talon, grid, soundless = start_soundless()
@@ -256,7 +268,7 @@ class LaunchTest(unittest.TestCase):
         start = talon.now + FRAME_MS
         talon.run_frame(TARGET, start)
         talon.run_frame(TARGET, start + FIXATION_MS / 2)
-        self.assertEqual(soundless.view.ring, Ring(TARGET, 30.0))
+        self.assertEqual(soundless.animation, AnimationView(Rect(636, 536, 128, 128), None, Ring(TARGET, 30.0)))
 
     def test_glancing_at_the_target_for_under_the_fixation_time_opens_nothing(self):
         talon, grid, soundless = start_soundless()
@@ -272,8 +284,8 @@ class LaunchTest(unittest.TestCase):
         talon, grid, soundless = start_soundless()
         look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
         fixate(talon, PROMPT)
-        result = {"grid open": grid.is_open(), "ring": soundless.view.ring}
-        self.assertEqual(result, {"grid open": False, "ring": None})
+        result = {"grid open": grid.is_open(), "animation": soundless.animation}
+        self.assertEqual(result, {"grid open": False, "animation": None})
 
     def test_a_second_launch_dwell_stops_waiting(self):
         talon, grid, soundless = start_soundless()
@@ -386,8 +398,12 @@ class ClickTest(unittest.TestCase):
         dwell_on_middle_cell(talon)
         talon.inputs = []
         talon.run_frame(LAUNCH, talon.now + ACTION_PAUSE_MS / 2)
-        result = {"ring": soundless.view.ring, "fill": soundless.view.fill, "inputs": talon.inputs}
-        self.assertEqual(result, {"ring": Ring(MIDDLE_CELL_TARGET, 30.0), "fill": None, "inputs": []})
+        result = {"animation": soundless.animation, "inputs": talon.inputs}
+        expected = {
+            "animation": AnimationView(Rect(556, 491, 128, 128), None, Ring(MIDDLE_CELL_TARGET, 30.0)),
+            "inputs": [],
+        }
+        self.assertEqual(result, expected)
 
     def test_control_mouse_comes_back_on_when_the_action_ring_is_gone(self):
         talon, grid, soundless = start_soundless()
@@ -395,8 +411,8 @@ class ClickTest(unittest.TestCase):
         select(talon, "left")
         dwell_on_middle_cell(talon)
         wait_out_action_pause(talon)
-        result = {"ring": soundless.view.ring, "control mouse": talon.tracking.control}
-        self.assertEqual(result, {"ring": None, "control mouse": True})
+        result = {"animation": soundless.animation, "control mouse": talon.tracking.control}
+        self.assertEqual(result, {"animation": None, "control mouse": True})
 
     def test_a_click_closes_the_grid_restores_the_modes_and_shows_the_launch_button(self):
         talon, grid, soundless = start_soundless()

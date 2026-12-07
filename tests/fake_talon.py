@@ -1,7 +1,7 @@
 """FakeTalon: a stand-in for TalonAdapter in unit tests.
 
 It keeps the state a user would see: modes, eye tracking, zoom cancels, the grid canvas,
-the soundless overlay, the mouse, whether the cursor is visible, clicks and notices.
+the soundless overlay and the area of its animation canvas, the mouse, whether the cursor is visible, clicks and notices.
 While control mouse or control1 is on, the cursor follows `gaze`, as the eye tracker
 moves the real cursor. `inputs` records every mouse move, click, key, drag step and
 control mouse change in order. `now` is the fake clock in milliseconds.
@@ -56,6 +56,7 @@ class FakeTalon:
         self.canvas = dict(CLOSED_CANVAS)
         self.overlay = dict(CLOSED_OVERLAY)
         self.overlay_redraws = 0
+        self.animation_area = None
         self.overlay_hidden_during_captures = []
         self.clicks = []
         self.inputs = []
@@ -136,6 +137,9 @@ class FakeTalon:
 
     def redraw_overlay(self):
         self.overlay_redraws += 1
+
+    def redraw_animation(self, area):
+        self.animation_area = area
 
     def hide_overlay(self):
         self.overlay["hidden"] = True

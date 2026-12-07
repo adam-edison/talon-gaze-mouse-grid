@@ -5,7 +5,7 @@ from .frame_timing import frame_timing
 from .gaze_grid.controller import GazeMouseGrid
 from .gaze_grid.geometry import cell_at, cell_rect
 from .gaze_grid.soundless import SoundlessMode
-from .soundless_overlay import draw_overlay_view
+from .soundless_overlay import draw_animation_view, draw_overlay_view
 from .talon_adapter import TalonAdapter, skia_rect
 
 SETTING_CHECK_INTERVAL = "500ms"
@@ -207,7 +207,16 @@ def draw_overlay(c):
     draw_overlay_view(c, soundless.view)
 
 
-talon_adapter = TalonAdapter(frame_timing.time_grid_draw(draw_grid), frame_timing.time_overlay_draw(draw_overlay))
+def draw_animation(c):
+    """Draw the dwell fill and the ring for the current soundless animation."""
+    draw_animation_view(c, soundless.animation)
+
+
+talon_adapter = TalonAdapter(
+    frame_timing.time_grid_draw(draw_grid),
+    frame_timing.time_overlay_draw(draw_overlay),
+    frame_timing.time_animation_draw(draw_animation),
+)
 gaze_grid = GazeMouseGrid(talon_adapter)
 soundless = SoundlessMode(talon_adapter, gaze_grid)
 

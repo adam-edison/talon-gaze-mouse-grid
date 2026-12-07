@@ -2,8 +2,11 @@
 
 Each line reports, for the last 2 seconds:
 - ticks: how long each soundless frame took to run
-- gaps: the time between the starts of two frames, which is 16 ms when the frame loop keeps up
-- overlay draws and grid draws: how long each canvas draw took
+- gaps: the time between the starts of two frames, which is 16 ms when the frame loop keeps up.
+  The gap that contains the print of the report line is left out.
+- overlay draws, animation draws and grid draws: how long each canvas draw took
+- calls: the TalonAdapter calls that took 5 ms or more at least once, plus the two redraw calls
+- previous print: how long printing the previous report line took
 - peak memory: the most memory Talon has used since it started
 """
 
@@ -11,6 +14,8 @@ import resource
 import time
 
 REPORT_INTERVAL_MS = 2000
+SLOW_CALL_MS = 5
+ALWAYS_REPORTED_CALLS = ("redraw_overlay", "redraw_animation")
 
 
 def now_ms():
@@ -44,9 +49,14 @@ class Stats:
         return f"n={self.count} avg={average_ms:.1f}ms max={self.max_ms:.1f}ms"
 
 
+def is_reported_call(name, stats):
+    return name in ALWAYS_REPORTED_CALLS or stats.max_ms >= SLOW_CALL_MS
+
+
 class FrameTiming:
     def __init__(self):
         self.last_tick_start = None
+        self.previous_print_ms = 0.0
         self.start_report()
 
     def start_report(self):
@@ -54,7 +64,9 @@ class FrameTiming:
         self.ticks = Stats()
         self.gaps = Stats()
         self.overlay_draws = Stats()
+        self.animation_draws = Stats()
         self.grid_draws = Stats()
+        self.calls = {}
         self.report_start = now_ms()
 
     def time_tick(self, tick):
@@ -83,6 +95,9 @@ class FrameTiming:
     def time_overlay_draw(self, draw):
         return self.timed_draw(draw, lambda: self.overlay_draws)
 
+    def time_animation_draw(self, draw):
+        return self.timed_draw(draw, lambda: self.animation_draws)
+
     def time_grid_draw(self, draw):
         return self.timed_draw(draw, lambda: self.grid_draws)
 
@@ -96,22 +111,67 @@ class FrameTiming:
 
         return draw_with_timing
 
+    def time_call(self, name, method):
+        """Return method wrapped so each call's duration is recorded under name."""
+
+        def timed_method(*args, **kwargs):
+            start = now_ms()
+            try:
+                return method(*args, **kwargs)
+            finally:
+                self.call_stats(name).add(now_ms() - start)
+
+        return timed_method
+
+    def call_stats(self, name):
+        return self.calls.setdefault(name, Stats())
+
     def report_when_due(self):
-        """Print a report and start the next one, when the report interval has passed."""
+        """Print a report and start the next one, when the report interval has passed.
+
+        The next gap is not recorded, so the time spent printing does not count as a gap.
+        """
         if now_ms() - self.report_start < REPORT_INTERVAL_MS:
             return
 
+        self.print_report()
+        self.last_tick_start = None
+
+    def print_report(self):
+        """Print the report line, start the next report, and record how long printing took."""
+        start = now_ms()
         print(self.report())
         self.start_report()
+        self.previous_print_ms = now_ms() - start
 
     def report(self):
         return (
             f"gaze grid timing: ticks {self.ticks.describe()}"
             f" | gaps {self.gaps.describe()}"
             f" | overlay draws {self.overlay_draws.describe()}"
+            f" | animation draws {self.animation_draws.describe()}"
             f" | grid draws {self.grid_draws.describe()}"
+            f" | calls {self.calls_report()}"
+            f" | previous print {self.previous_print_ms:.1f}ms"
             f" | peak memory {peak_memory_mb():.0f}MB"
         )
 
+    def calls_report(self):
+        """Describe each reported call, in name order."""
+        reported = [(name, stats) for name, stats in sorted(self.calls.items()) if is_reported_call(name, stats)]
+        return ", ".join(f"{name} {stats.describe()}" for name, stats in reported)
+
 
 frame_timing = FrameTiming()
+
+
+def public_method_names(cls):
+    return [name for name, value in vars(cls).items() if callable(value) and not name.startswith("_")]
+
+
+def time_calls(cls):
+    """Class decorator: record the duration of every call to each public method of cls."""
+    for name in public_method_names(cls):
+        setattr(cls, name, frame_timing.time_call(name, getattr(cls, name)))
+
+    return cls

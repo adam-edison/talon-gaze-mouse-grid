@@ -3,9 +3,14 @@
 The user.gaze_grid_soundless setting turns soundless mode on or off when Talon starts and
 whenever the setting changes. The "gaze grid soundless" voice command turns it on or off at
 any time. While soundless mode is on, SoundlessMode runs once per frame. Each frame reads the gaze, updates the dwell on the target under the gaze, passes each fired
-dwell to SoundlessFlow, runs the commands the flow returns, and updates the view that
-the overlay canvas draws. Every Talon call goes through the adapter, so the unit tests
-pass FakeTalon in place of TalonAdapter.
+dwell to SoundlessFlow, and runs the commands the flow returns.
+
+Two canvases show soundless mode. The full-screen overlay canvas draws the buttons, the drag
+marker and the prompt, and redraws only when one of them changes. The small animation canvas
+covers only the button or cell being filled, or the ring, and redraws every frame while the
+fill grows or the ring shrinks.
+
+Every Talon call goes through the adapter, so the unit tests pass FakeTalon in place of TalonAdapter.
 """
 
 from dataclasses import dataclass
@@ -25,7 +30,7 @@ from .flow import (
     OpenGridAt,
     SoundlessFlow,
 )
-from .geometry import clamp, rect_contains
+from .geometry import Rect, clamp, covering_pixel_rect, rect_contains
 from .layout import launch_rect, prompt_rect, toolbar_targets
 from .pointer import click_at, drag_between
 
@@ -35,6 +40,7 @@ LAUNCH_BUTTON = "launch"
 NO_DWELL = DwellState(None, 0.0, False)
 PROMPT_WIDTH = 440
 PROMPT_HEIGHT = 48
+RING_WIDTH = 4
 
 
 @dataclass(frozen=True)
@@ -62,14 +68,23 @@ class FeedbackPause:
 
 @dataclass(frozen=True)
 class OverlayView:
+    """What the full-screen overlay canvas draws. It changes only when a button, the drag marker or the prompt changes."""
+
     buttons: tuple
-    fill: tuple
     drag_marker: tuple
     prompt: tuple = None
+
+
+@dataclass(frozen=True)
+class AnimationView:
+    """What the animation canvas draws every frame: the dwell fill and the ring, inside area, the screen area the canvas covers."""
+
+    area: tuple
+    fill: tuple = None
     ring: Ring = None
 
 
-EMPTY_VIEW = OverlayView(buttons=(), fill=None, drag_marker=None)
+EMPTY_VIEW = OverlayView(buttons=(), drag_marker=None)
 
 
 def is_cell(target_id):
@@ -91,6 +106,7 @@ class SoundlessMode:
         self.dwell_target = None
         self.feedback = None
         self.view = EMPTY_VIEW
+        self.animation = None
 
     def sync_with_setting(self):
         """Turn soundless mode on or off to match the user.gaze_grid_soundless setting, when the setting changed since the last check."""
@@ -135,14 +151,16 @@ class SoundlessMode:
         self.run(self.flow.cancel())
         self.talon.close_overlay()
         self.view = EMPTY_VIEW
+        self.animation = None
         self.talon.set_control_mouse(self.saved_control)
 
     def tick(self):
-        """Run one frame: end the action feedback when its time is up, handle the gaze, and redraw the overlay when it changed."""
+        """Run one frame: end the action feedback when its time is up, handle the gaze, then redraw each canvas that changed."""
         now_ms = self.talon.now_ms()
         self.finish_feedback(now_ms)
         self.handle_frame(now_ms)
-        self.show_view(self.current_view(now_ms))
+        self.show_view(self.current_view())
+        self.show_animation(self.current_animation(now_ms))
 
     def finish_feedback(self, now_ms):
         """Drop the action feedback and turn control mouse back on, when the feedback pause is over."""
@@ -319,18 +337,45 @@ class SoundlessMode:
     def drag(self, command):
         drag_between(self.talon, command.source, command.destination)
 
-    def current_view(self, now_ms):
+    def current_view(self):
         """Return what the overlay should draw for the current step of the flow."""
         if self.is_grid_opened_by_voice():
             return EMPTY_VIEW
 
         return OverlayView(
             buttons=self.visible_buttons(),
-            fill=self.current_fill(),
             drag_marker=self.flow.drag_source,
             prompt=self.current_prompt(),
-            ring=self.current_ring(now_ms),
         )
+
+    def current_animation(self, now_ms):
+        """Return the dwell fill and the ring with the screen area that covers both, or None when neither is showing."""
+        if self.is_grid_opened_by_voice():
+            return None
+
+        fill = self.current_fill()
+        ring = self.current_ring(now_ms)
+        areas = [area for area in (self.fill_area(fill), self.ring_area(ring)) if area is not None]
+        if not areas:
+            return None
+
+        return AnimationView(covering_pixel_rect(areas), fill, ring)
+
+    def fill_area(self, fill):
+        """Return the area of the target being filled, so the animation canvas does not move while the fill grows."""
+        if fill is None:
+            return None
+
+        return self.dwell_target.rect
+
+    def ring_area(self, ring):
+        """Return the area of the ring at its largest size, so the animation canvas does not move while the ring shrinks."""
+        if ring is None:
+            return None
+
+        reach = self.talon.setting("user.gaze_grid_dwell_radius") + RING_WIDTH
+        center_x, center_y = ring.center
+        return Rect(center_x - reach, center_y - reach, 2 * reach, 2 * reach)
 
     def current_prompt(self):
         """Return the prompt area while waiting for a fixation, or None at other steps."""
@@ -399,3 +444,19 @@ class SoundlessMode:
 
         self.view = view
         self.talon.redraw_overlay()
+
+    def show_animation(self, animation):
+        """Redraw the animation canvas when the fill or the ring changed."""
+        if animation == self.animation:
+            return
+
+        self.animation = animation
+        self.talon.redraw_animation(animation_area(animation))
+
+
+def animation_area(animation):
+    """Return the screen area the animation canvas covers, or None when there is no fill or ring to draw."""
+    if animation is None:
+        return None
+
+    return animation.area

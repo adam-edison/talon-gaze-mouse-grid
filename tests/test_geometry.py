@@ -18,6 +18,7 @@ if not RUNNING_IN_TALON:
         cell_center,
         cell_rect,
         clamp,
+        covering_pixel_rect,
         drag_path,
         map_to_target,
         narrow_centered_on,
@@ -55,6 +56,16 @@ class RectContainsTest(unittest.TestCase):
 
     def test_excludes_a_point_just_outside(self):
         self.assertFalse(rect_contains(Rect(*FULL_GRID), 479, 540))
+
+
+class CoveringPixelRectTest(unittest.TestCase):
+    def test_covers_every_rect(self):
+        rect = covering_pixel_rect([Rect(100, 100, 50, 50), Rect(120, 80, 100, 40)])
+        self.assertEqual(rect, Rect(100, 80, 120, 70))
+
+    def test_rounds_out_to_whole_pixels(self):
+        rect = covering_pixel_rect([Rect(10.5, 20.25, 30.5, 40.5)])
+        self.assertEqual(rect, Rect(10, 20, 31, 41))
 
 
 class CalcDrawRectTest(unittest.TestCase):
