@@ -1,0 +1,100 @@
+"""Dwell selection for soundless mode.
+
+Looking at one target for a set time, called a dwell, selects that target. A fill
+rises inside the target while the dwell runs. Nothing here imports Talon, and every
+function takes the time in milliseconds, so the unit tests use made-up timestamps.
+"""
+
+from typing import NamedTuple
+
+from .geometry import Cell, Rect, cell_rect, clamp, rect_contains
+
+MIN_DWELL_MS = 1
+
+
+class DwellState(NamedTuple):
+    target_id: object
+    progress: float
+    fired: bool
+
+
+class Target(NamedTuple):
+    target_id: object
+    rect: Rect
+    dwell_ms: float
+
+
+class DwellTracker:
+    """Track how long the gaze has stayed on one target, and fire once when the dwell completes.
+
+    The fill starts after the gaze has stayed on one target for grace_ms. The fill then
+    takes the dwell time to reach full. After a target fires, no fill starts for
+    refractory_ms, so a new target that appears under the gaze does not fire at once.
+    """
+
+    def __init__(self, grace_ms, refractory_ms):
+        self.grace_ms = grace_ms
+        self.refractory_ms = refractory_ms
+        self.target_id = None
+        self.start_ms = 0
+        self.ready_ms = 0
+
+    def update(self, target_id, dwell_ms, now_ms):
+        """Record the target under the gaze at now_ms, and return the dwell progress for that target."""
+        if target_id != self.target_id:
+            self.start_target(target_id, now_ms)
+
+        if target_id is None:
+            return DwellState(None, 0.0, False)
+
+        progress = self.progress(dwell_ms, now_ms)
+        if progress < 1:
+            return DwellState(target_id, progress, False)
+
+        self.fire(now_ms)
+        return DwellState(target_id, 1.0, True)
+
+    def start_target(self, target_id, now_ms):
+        """Start the dwell clock for a new target, no earlier than the end of the refractory period."""
+        self.target_id = target_id
+        self.start_ms = max(now_ms, self.ready_ms)
+
+    def progress(self, dwell_ms, now_ms):
+        """Return how full the fill is, from 0 to 1, counting from the end of the grace period.
+
+        A dwell time under 1 ms counts as 1 ms, so the target fires once the grace period ends.
+        """
+        fill_ms = max(dwell_ms, MIN_DWELL_MS)
+        filling_ms = now_ms - self.start_ms - self.grace_ms
+        return clamp(filling_ms / fill_ms, 0, 1)
+
+    def fire(self, now_ms):
+        """Start the refractory period, and restart the dwell clock at the end of that period."""
+        self.ready_ms = now_ms + self.refractory_ms
+        self.start_ms = self.ready_ms
+
+
+def fill_rect(rect, progress):
+    """Return the dwell fill for rect: the full width, progress of the height, resting on the bottom edge."""
+    height = rect.height * progress
+    top = rect.y + rect.height - height
+    return Rect(rect.x, top, rect.width, height)
+
+
+def cell_targets(draw_rect, grid_size, dwell_ms):
+    """Return one target per grid cell of draw_rect. Each cell's target id is ("cell", col, row)."""
+    cells = [Cell(col, row) for row in range(grid_size) for col in range(grid_size)]
+    return [cell_target(draw_rect, grid_size, dwell_ms, cell) for cell in cells]
+
+
+def cell_target(draw_rect, grid_size, dwell_ms, cell):
+    """Return the target for one grid cell of draw_rect."""
+    target_id = ("cell", cell.col, cell.row)
+    area = cell_rect(draw_rect, grid_size, cell)
+    return Target(target_id, area, dwell_ms)
+
+
+def hit_target(targets, x, y):
+    """Return the first target that contains (x, y), or None when no target does."""
+    hits = (target for target in targets if rect_contains(target.rect, x, y))
+    return next(hits, None)

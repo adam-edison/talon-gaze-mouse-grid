@@ -41,14 +41,63 @@ git clone https://github.com/adam-edison/talon-gaze-mouse-grid.git
 3. Repeat step 2 until your target is easy to hit
 4. Make the `clop` sound — the grid closes, moves the mouse to the corresponding real-screen position, and clicks
 
-You can close the grid without clicking by saying **"gaze grid close"** or making the `kuh` sound again.
+You can close the grid without clicking by saying **"gaze grid"** or **"gaze grid close"**, or by making the `kuh` sound again.
+
+## Soundless mode
+
+Soundless mode is for users who can't make parrot sounds. Every step is done by looking. Looking at a button or a grid cell for a set time, called a dwell, selects it. A blue fill rises inside the button or cell while the dwell runs, and the action happens when the fill is full.
+
+Say **"gaze grid soundless"** to turn soundless mode on or off.
+
+To have soundless mode on whenever Talon starts, change this line in `gaze_mouse_grid_settings.talon`:
+
+```talon
+    user.gaze_grid_soundless = true
+```
+
+The setting turns soundless mode on or off when Talon starts and whenever the setting changes. A setting change takes effect within half a second, without a restart. The voice command works at any time, whatever the setting is.
+
+While soundless mode is on, control mouse stays on and the cursor follows your gaze. Turning soundless mode off closes the overlay and puts control mouse back the way it was.
+
+### How a soundless click goes
+
+1. A launch button with a crosshair icon is always on screen, in the middle of the bottom edge by default. Look at it for 2 seconds.
+2. The grid opens over the whole screen, with the toolbar on all four sides and Zoom selected.
+3. Look at the grid cell with your target for 1 second to zoom into it. Repeat until the target is easy to hit.
+4. Look at an action button, such as Left, for 1.5 seconds. That button turns blue.
+5. Look at the target inside the grid for 1 second. The action happens at that exact point.
+6. The grid closes. The cursor stays at the target for 800 ms while a blue ring shrinks around the target, so you can see where the action happened. Then the cursor follows your gaze again, and the launch button is left on screen.
+
+After each action, the selection goes back to Zoom.
+
+### Toolbar
+
+| Side | Buttons |
+|---|---|
+| Top | Zoom, Left click, Right click, Middle click, Double click, Triple click |
+| Bottom | Cmd-click (macOS only), Shift-click, Ctrl-click, Drag from, Drag to |
+| Left | Back: undo the last zoom |
+| Right | Cancel: close the grid, forget the drag source, and select Zoom |
+
+The modifier clicks hold the key down, left click, and release the key.
+
+### Dragging
+
+1. Select **Drag from** and dwell on the source. A blue dot marks the source, and the grid closes. No mouse button goes down yet.
+2. Open the grid again from the launch button, zoom to the destination, select **Drag to**, and dwell on the destination.
+3. The drag then runs in one go: press at the source, move to the destination in 10 steps, and release.
+
+Drag to is dimmed and does nothing until a source is marked.
+
+Opening the grid with a voice command or a parrot sound while soundless mode is on pauses the soundless toolbar until that grid closes.
 
 ## Command reference
 
 ### Voice commands (always available)
 
-- **gaze grid** — open the grid
+- **gaze grid** — toggle grid open/closed
 - **gaze grid close** — close the grid without clicking
+- **gaze grid soundless** — turn soundless mode on or off
 
 ### Parrot sounds (always available)
 
@@ -59,9 +108,41 @@ You can close the grid without clicking by saying **"gaze grid close"** or makin
 - **tih** — narrow into the cell under your cursor
 - **clop** — click at the target location and close the grid
 
+### Drag actions (no default binding)
+
+- `user.gaze_grid_drag_start()` — mark the target under the cursor as the drag source and close the grid, without pressing a mouse button
+- `user.gaze_grid_drag_end()` — close the grid and drag from the marked source to the target under the cursor
+
+To use them, bind them to sounds in your own `.talon` file for the grid mode:
+
+```talon
+mode: user.gaze_mouse_grid
+-
+parrot(pop): user.gaze_grid_drag_start()
+parrot(hiss): user.gaze_grid_drag_end()
+```
+
 ## Configuration
 
 All settings have sensible defaults. Override any setting by creating a `.talon` file with a `settings():` block. See `gaze_mouse_grid_settings.talon` for the full list with explanations.
+
+### Soundless mode settings
+
+| Setting | Default | What it does |
+|---|---|---|
+| `user.gaze_grid_soundless` | `false` | Turns soundless mode on or off when Talon starts and whenever the setting changes |
+| `user.gaze_grid_launch_dwell_time` | `"2000ms"` | How long to look at the launch button to open the grid over the whole screen |
+| `user.gaze_grid_toolbar_dwell_time` | `"1500ms"` | How long to look at a toolbar button to select it |
+| `user.gaze_grid_cell_dwell_time` | `"1000ms"` | How long to look at a grid cell to zoom into it or to perform the selected action |
+| `user.gaze_grid_action_pause` | `"800ms"` | How long the cursor stays still at the target after an action, while a blue ring shrinks around the target |
+| `user.gaze_grid_dwell_fill_color` | `"3399ff66"` | Dwell fill color in RRGGBBAA hex format |
+| `user.gaze_grid_launch_x` | `0.5` | Horizontal centre of the launch button, as a fraction of the screen width from the left edge |
+| `user.gaze_grid_launch_y` | `1.0` | Vertical centre of the launch button, as a fraction of the screen height from the top edge |
+| `user.gaze_grid_launch_width` | `70` | Launch button width in pixels |
+| `user.gaze_grid_launch_height` | `70` | Launch button height in pixels |
+| `user.gaze_grid_toolbar_button_size` | `120` | Width and height of each toolbar button in pixels |
+
+The launch button always stays on screen, above the Dock and below the menu bar, whatever the position and size settings are. The default position is the middle of the bottom edge. In soundless mode, `user.gaze_grid_display_ratio` is the largest share of the screen the grid takes. The grid shrinks when needed so the toolbar fits around it.
 
 ### Customizing sounds
 
@@ -77,6 +158,8 @@ Any sound your parrot model recognizes can be used.
 ## Known limitations
 
 - **Talon menu dropdown** — the grid cannot reliably target items inside the Talon menu bar dropdown.
+- **Drags cannot hover** — a drag presses, moves and releases in one go. Dragging to a screen edge to autoscroll, or holding over a tab to switch to it, does not work.
+- **Other Talon mouse features** — the grid is not designed to work with zoom mouse. Opening the grid turns zoom mouse off and turns it back on after the grid closes.
 
 ## Troubleshooting
 
@@ -90,4 +173,29 @@ Any sound your parrot model recognizes can be used.
   - Adjust `user.gaze_grid_initial_narrow_factor` — 1 = no initial zoom, 3 = one-third of screen
 - **Target disappears after narrowing**
   - Increase `user.gaze_grid_narrow_padding` — default is 1 (3x3 cell region), higher values show more surrounding cells per narrow
+- **Soundless mode stutters or feels slow**
+  - Set `user.gaze_grid_debug_timing = true`. While soundless mode runs, `talon.log` gets one line every 2 seconds with how long each frame, each canvas draw and each slow Talon call took. The setting takes effect within half a second, without a restart. Set it back to `false` when you are done
+
+## Running the tests
+
+The unit tests cover everything in the `gaze_grid/` folder: the grid math, the grid behaviour, and soundless mode's dwell, layout and flow. The grid reaches Talon only through `TalonAdapter` in `talon_adapter.py`, and the tests swap in `FakeTalon` from `tests/fake_talon.py`. The tests need Python 3 and nothing else. Run all of them from the repository root:
+
+```
+python3 -m unittest discover tests
+```
+
+Talon loads every `.py` file in the user folder, including the test files. Inside Talon, the test files skip their imports, so they define the test classes and run nothing.
+
+## Rendering the icons
+
+Each button's face is a PNG file in `icons/`, rendered by `tools/render-icons.js` with Playwright. A toolbar face is an icon with a word label under it. In the mouse icons, the mouse button in use is filled in amber. The script is JavaScript because Talon runs every `.py` file in the user folder. To render the icons again, run these commands from the `tools/` folder. They need Node.js:
+
+```
+npm install
+npm run render-icons
+```
+
+## Credits
+
+The mouse icons are drawn by `tools/render-icons.js`. The other icons are from [Phosphor Icons](https://phosphoricons.com) (MIT licence). The licence is in `icons/LICENSE-phosphor-icons`.
 

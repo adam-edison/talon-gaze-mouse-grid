@@ -37,3 +37,44 @@ settings():
     # Save each grid screenshot, a matching full-screen screenshot, and the
     # capture rect to ~/.talon/gaze_grid_debug for diagnosing click offsets.
     user.gaze_grid_debug_capture = false
+
+    # While soundless mode runs, print how long each frame, each canvas draw and each slow
+    # Talon call took to talon.log every 2 seconds, for diagnosing slow or stuttering frames.
+    user.gaze_grid_debug_timing = false
+
+    # Soundless mode: open the grid, zoom and click by looking alone.
+    # Soundless mode shows a launch button, a toolbar around the grid, and dwell fills,
+    # and keeps control mouse on so the cursor follows your gaze.
+    # This setting turns soundless mode on or off when Talon starts and whenever the setting changes.
+    # Say "gaze grid soundless" to turn soundless mode on or off at any time.
+    user.gaze_grid_soundless = false
+
+    # How long to look at the launch button to open the grid over the whole screen.
+    user.gaze_grid_launch_dwell_time = "2000ms"
+
+    # How long to look at a toolbar button to select it.
+    user.gaze_grid_toolbar_dwell_time = "1500ms"
+
+    # How long to look at a grid cell to zoom into it or to perform the selected action.
+    user.gaze_grid_cell_dwell_time = "1000ms"
+
+    # How long the cursor stays still at the target after an action, while a blue ring shrinks around the target.
+    # Control mouse comes back on when the ring is gone.
+    user.gaze_grid_action_pause = "800ms"
+
+    # Dwell fill color in RRGGBBAA hex format.
+    user.gaze_grid_dwell_fill_color = "3399ff66"
+
+    # Position of the launch button's centre, as fractions of the screen from the top-left corner.
+    # The button always stays on screen, above the Dock and below the menu bar.
+    # 0.5 and 1.0 put the button in the middle of the bottom edge.
+    # 0.5 and 0.0 put the button in the middle of the top edge.
+    user.gaze_grid_launch_x = 0.5
+    user.gaze_grid_launch_y = 1.0
+
+    # Launch button size in pixels.
+    user.gaze_grid_launch_width = 70
+    user.gaze_grid_launch_height = 70
+
+    # Width and height of each toolbar button in pixels.
+    user.gaze_grid_toolbar_button_size = 120
