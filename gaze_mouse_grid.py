@@ -1,6 +1,7 @@
 from talon import Module, app, cron, settings
 from talon.skia import Paint, Rect
 
+from .frame_timing import frame_timing
 from .gaze_grid.controller import GazeMouseGrid
 from .gaze_grid.geometry import cell_at, cell_rect
 from .gaze_grid.soundless import SoundlessMode
@@ -206,7 +207,7 @@ def draw_overlay(c):
     draw_overlay_view(c, soundless.view)
 
 
-talon_adapter = TalonAdapter(draw_grid, draw_overlay)
+talon_adapter = TalonAdapter(frame_timing.time_grid_draw(draw_grid), frame_timing.time_overlay_draw(draw_overlay))
 gaze_grid = GazeMouseGrid(talon_adapter)
 soundless = SoundlessMode(talon_adapter, gaze_grid)
 

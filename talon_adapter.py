@@ -11,6 +11,7 @@ from pathlib import Path
 from talon import actions, app, canvas, cron, ctrl, scope, screen, settings, ui
 from talon.skia import Rect
 
+from .frame_timing import frame_timing
 from .gaze_grid.controller import TrackingState
 from .gaze_grid.geometry import Rect as GridRect
 
@@ -97,7 +98,7 @@ class TalonAdapter:
         return app.platform == "mac"
 
     def start_frame_loop(self, callback):
-        self.frame_job = cron.interval(FRAME_INTERVAL, callback)
+        self.frame_job = cron.interval(FRAME_INTERVAL, frame_timing.time_tick(callback))
 
     def stop_frame_loop(self):
         cron.cancel(self.frame_job)
