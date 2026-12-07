@@ -173,6 +173,8 @@ Any sound your parrot model recognizes can be used.
   - Adjust `user.gaze_grid_initial_narrow_factor` — 1 = no initial zoom, 3 = one-third of screen
 - **Target disappears after narrowing**
   - Increase `user.gaze_grid_narrow_padding` — default is 1 (3x3 cell region), higher values show more surrounding cells per narrow
+- **Soundless mode stutters or feels slow**
+  - Set `user.gaze_grid_debug_timing = true`. While soundless mode runs, `talon.log` gets one line every 2 seconds with how long each frame, each canvas draw and each slow Talon call took. The setting takes effect within half a second, without a restart. Set it back to `false` when you are done
 
 ## Running the tests
 

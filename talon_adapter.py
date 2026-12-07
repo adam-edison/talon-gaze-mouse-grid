@@ -11,7 +11,7 @@ from pathlib import Path
 from talon import actions, app, canvas, cron, ctrl, scope, screen, settings, ui
 from talon.skia import Rect
 
-from .frame_timing import frame_timing, time_calls
+from .gaze_grid.frame_timing import frame_timing, time_calls
 from .gaze_grid.controller import TrackingState
 from .gaze_grid.geometry import Rect as GridRect
 

@@ -1,5 +1,6 @@
-"""Temporary timing for diagnosing slow soundless frames. Prints one line to talon.log every 2 seconds.
+"""Timing diagnostics for the gaze mouse grid, turned on by the user.gaze_grid_debug_timing setting.
 
+While timing is on and soundless mode is running, one line is printed to talon.log every 2 seconds.
 Each line reports, for the last 2 seconds:
 - ticks: how long each soundless frame took to run
 - gaps: the time between the starts of two frames, which is 16 ms when the frame loop keeps up.
@@ -8,6 +9,8 @@ Each line reports, for the last 2 seconds:
 - calls: the TalonAdapter calls that took 5 ms or more at least once, plus the two redraw calls
 - previous print: how long printing the previous report line took
 - peak memory: the most memory Talon has used since it started
+
+While timing is off, each wrapped function runs without being timed. Nothing here imports Talon.
 """
 
 import resource
@@ -55,8 +58,18 @@ def is_reported_call(name, stats):
 
 class FrameTiming:
     def __init__(self):
+        self.enabled = False
         self.last_tick_start = None
         self.previous_print_ms = 0.0
+        self.start_report()
+
+    def set_enabled(self, enabled):
+        """Turn timing on or off. Turning timing on starts a fresh report."""
+        if enabled == self.enabled:
+            return
+
+        self.enabled = enabled
+        self.last_tick_start = None
         self.start_report()
 
     def start_report(self):
@@ -77,6 +90,10 @@ class FrameTiming:
         self.last_tick_start = None
 
         def timed_tick():
+            if not self.enabled:
+                tick()
+                return
+
             start = now_ms()
             self.record_gap(start)
             tick()
@@ -105,6 +122,10 @@ class FrameTiming:
         """Return the draw callback wrapped so each draw's duration is added to the stats current_stats returns."""
 
         def draw_with_timing(c):
+            if not self.enabled:
+                draw(c)
+                return
+
             start = now_ms()
             draw(c)
             current_stats().add(now_ms() - start)
@@ -115,6 +136,9 @@ class FrameTiming:
         """Return method wrapped so each call's duration is recorded under name."""
 
         def timed_method(*args, **kwargs):
+            if not self.enabled:
+                return method(*args, **kwargs)
+
             start = now_ms()
             try:
                 return method(*args, **kwargs)
@@ -170,7 +194,7 @@ def public_method_names(cls):
 
 
 def time_calls(cls):
-    """Class decorator: record the duration of every call to each public method of cls."""
+    """Class decorator: record the duration of every call to each public method of cls while timing is on."""
     for name in public_method_names(cls):
         setattr(cls, name, frame_timing.time_call(name, getattr(cls, name)))
 

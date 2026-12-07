@@ -1,8 +1,8 @@
 from talon import Module, app, cron, settings
 from talon.skia import Paint, Rect
 
-from .frame_timing import frame_timing
 from .gaze_grid.controller import GazeMouseGrid
+from .gaze_grid.frame_timing import frame_timing
 from .gaze_grid.geometry import cell_at, cell_rect
 from .gaze_grid.soundless import SoundlessMode
 from .soundless_overlay import draw_animation_view, draw_overlay_view
@@ -69,6 +69,12 @@ mod.setting(
     type=bool,
     default=False,
     desc="Save each grid screenshot, a matching full-screen screenshot, and the capture rect to ~/.talon/gaze_grid_debug",
+)
+mod.setting(
+    "gaze_grid_debug_timing",
+    type=bool,
+    default=False,
+    desc="While soundless mode runs, print frame, draw and Talon call timings to talon.log every 2 seconds",
 )
 
 # Soundless mode settings
@@ -209,10 +215,16 @@ gaze_grid = GazeMouseGrid(talon_adapter)
 soundless = SoundlessMode(talon_adapter, gaze_grid)
 
 
-def start_setting_checks():
-    """Start or stop soundless mode to match the soundless setting now, then check the setting every 500 ms."""
+def check_settings():
+    """Start or stop soundless mode to match the soundless setting, and turn timing on or off to match the timing setting."""
     soundless.sync_with_setting()
-    cron.interval(SETTING_CHECK_INTERVAL, soundless.sync_with_setting)
+    frame_timing.set_enabled(settings.get("user.gaze_grid_debug_timing"))
+
+
+def start_setting_checks():
+    """Check the soundless and timing settings now, then every 500 ms."""
+    check_settings()
+    cron.interval(SETTING_CHECK_INTERVAL, check_settings)
 
 
 app.register("ready", start_setting_checks)

@@ -38,6 +38,10 @@ settings():
     # capture rect to ~/.talon/gaze_grid_debug for diagnosing click offsets.
     user.gaze_grid_debug_capture = false
 
+    # While soundless mode runs, print how long each frame, each canvas draw and each slow
+    # Talon call took to talon.log every 2 seconds, for diagnosing slow or stuttering frames.
+    user.gaze_grid_debug_timing = false
+
     # Soundless mode: open the grid, zoom and click by looking alone.
     # Soundless mode shows a launch button, a toolbar around the grid, and dwell fills,
     # and keeps control mouse on so the cursor follows your gaze.
