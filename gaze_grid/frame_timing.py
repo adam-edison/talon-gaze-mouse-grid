@@ -13,22 +13,40 @@ Each line reports, for the last 2 seconds:
 While timing is off, each wrapped function runs without being timed. Nothing here imports Talon.
 """
 
-import resource
+import sys
 import time
+
+try:
+    import resource
+except ImportError:
+    resource = None
 
 REPORT_INTERVAL_MS = 2000
 SLOW_CALL_MS = 5
 ALWAYS_REPORTED_CALLS = ("redraw_overlay", "redraw_animation")
+BYTES_PER_MB = 1024 * 1024
 
 
 def now_ms():
     return time.perf_counter() * 1000
 
 
-def peak_memory_mb():
-    """Return the most memory Talon has used since it started, in megabytes. macOS reports the value in bytes."""
-    peak_bytes = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    return peak_bytes / (1024 * 1024)
+def peak_memory_text():
+    """Describe the most memory Talon has used since it started. Windows has no resource module, so the figure is unknown there."""
+    if resource is None:
+        return "unknown"
+
+    peak_mb = peak_memory_bytes() / BYTES_PER_MB
+    return f"{peak_mb:.0f}MB"
+
+
+def peak_memory_bytes():
+    """Return the most memory Talon has used since it started, in bytes. macOS reports bytes, and Linux reports kilobytes."""
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    if sys.platform == "darwin":
+        return peak
+
+    return peak * 1024
 
 
 class Stats:
@@ -177,7 +195,7 @@ class FrameTiming:
             f" | grid draws {self.grid_draws.describe()}"
             f" | calls {self.calls_report()}"
             f" | previous print {self.previous_print_ms:.1f}ms"
-            f" | peak memory {peak_memory_mb():.0f}MB"
+            f" | peak memory {peak_memory_text()}"
         )
 
     def calls_report(self):

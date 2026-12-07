@@ -92,6 +92,18 @@ class NarrowTest(unittest.TestCase):
         grid.narrow_at_cursor()
         self.assertEqual(talon.captures, [])
 
+    def test_closing_before_the_screenshot_is_due_takes_no_screenshot_and_shows_the_overlay_again(self):
+        talon = FakeTalon()
+        grid = open_grid(talon)
+        talon.gaze = (500, 290)
+        grid.narrow_at_cursor()
+        grid.deactivate()
+        talon.run_timers()
+        self.assertEqual({"captures": len(talon.captures), "overlay hidden": talon.overlay["hidden"]}, {
+            "captures": 1,
+            "overlay hidden": False,
+        })
+
 
 class ClickTest(unittest.TestCase):
     def test_left_clicks_the_real_point_under_the_gaze(self):
@@ -126,6 +138,29 @@ class ClickTest(unittest.TestCase):
         grid = open_grid(talon)
         grid.click()
         self.assertEqual(talon.tracking, control1_only)
+
+    def test_clicks_the_target_with_control_mouse_paused_when_control_mouse_was_on_before_opening(self):
+        talon = FakeTalon(tracking=TrackingState(zoom=False, control=True, control1=False))
+        grid = open_grid(talon)
+        narrow_at(talon, grid, (500, 290))
+        talon.gaze = (720, 405)
+        grid.click()
+        self.assertEqual({"clicks": talon.clicks, "control mouse": talon.tracking.control}, {
+            "clicks": [(0, (600, 337.5))],
+            "control mouse": True,
+        })
+
+    def test_a_click_before_the_grid_shows_does_nothing_and_the_grid_still_opens_in_grid_mode(self):
+        talon = FakeTalon(modes=("command", "dictation"))
+        grid = GazeMouseGrid(talon)
+        grid.activate()
+        grid.click()
+        talon.run_timers()
+        self.assertEqual({"clicks": talon.clicks, "grid shown": grid.active, "modes": talon.modes}, {
+            "clicks": [],
+            "grid shown": True,
+            "modes": {GRID_MODE},
+        })
 
     def test_refuses_to_click_when_the_gaze_is_outside_the_grid(self):
         talon = FakeTalon()

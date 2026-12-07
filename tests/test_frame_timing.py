@@ -8,11 +8,13 @@ import below is skipped, so the test classes are defined but never run.
 
 import sys
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 RUNNING_IN_TALON = "talon" in sys.modules
 
 if not RUNNING_IN_TALON:
-    from gaze_grid.frame_timing import FrameTiming
+    from gaze_grid.frame_timing import FrameTiming, peak_memory_text
 
 
 def add(first, second):
@@ -53,6 +55,18 @@ class FrameTimingTest(unittest.TestCase):
             {"result": result, "recorded": recorded_counts(timing)},
             {"result": 5, "recorded": {"calls": {"add": 1}, "ticks": 1, "overlay draws": 1}},
         )
+
+    def test_peak_memory_is_unknown_without_the_resource_module(self):
+        with patch("gaze_grid.frame_timing.resource", None):
+            self.assertEqual(peak_memory_text(), "unknown")
+
+    def test_peak_memory_counts_linux_kilobytes(self):
+        linux_resource = SimpleNamespace(
+            RUSAGE_SELF=0,
+            getrusage=lambda who: SimpleNamespace(ru_maxrss=600 * 1024),
+        )
+        with patch("gaze_grid.frame_timing.resource", linux_resource), patch("gaze_grid.frame_timing.sys.platform", "linux"):
+            self.assertEqual(peak_memory_text(), "600MB")
 
     def test_turning_timing_off_and_on_again_starts_a_fresh_report(self):
         timing = FrameTiming()

@@ -101,6 +101,7 @@ class SoundlessMode:
         self.dwell_state = NO_DWELL
         self.dwell_target = None
         self.feedback = None
+        self.voice_grid_was_open = False
         self.view = EMPTY_VIEW
         self.animation = None
 
@@ -129,18 +130,20 @@ class SoundlessMode:
         self.stop()
 
     def start(self):
-        """Turn control mouse on, show the launch button, and start the frame loop."""
+        """Turn control mouse on, make room for the toolbar around the grid, show the launch button, and start the frame loop."""
         self.running = True
         self.feedback = None
+        self.voice_grid_was_open = False
         self.flow = SoundlessFlow()
         self.dwell = DwellTracker(GRACE_MS, REFRACTORY_MS)
         self.saved_control = self.talon.tracking_state().control
         self.talon.set_control_mouse(True)
+        self.grid.set_toolbar_room(True)
         self.talon.open_overlay()
         self.talon.start_frame_loop(self.tick)
 
     def stop(self):
-        """Stop the frame loop, close a grid that soundless mode opened, hide the overlay, and restore control mouse."""
+        """Stop the frame loop, close a grid that soundless mode opened, hide the overlay, stop making room for the toolbar, and restore control mouse."""
         self.running = False
         self.feedback = None
         self.talon.stop_frame_loop()
@@ -148,12 +151,26 @@ class SoundlessMode:
         self.talon.close_overlay()
         self.view = EMPTY_VIEW
         self.animation = None
+        self.grid.set_toolbar_room(False)
+        self.restore_control_mouse()
+
+    def restore_control_mouse(self):
+        """Put control mouse back the way it was before soundless mode started.
+
+        While a grid opened by voice or parrot is open, that grid needs control mouse on to point.
+        So the grid turns control mouse back to the saved state when it closes.
+        """
+        if self.grid.is_open():
+            self.grid.set_saved_control_mouse(self.saved_control)
+            return
+
         self.talon.set_control_mouse(self.saved_control)
 
     def tick(self):
         """Run one frame: end the action feedback when its time is up, handle the gaze, then redraw each canvas that changed."""
         now_ms = self.talon.now_ms()
         self.finish_feedback(now_ms)
+        self.follow_voice_grid_closing()
         self.handle_frame(now_ms)
         self.show_view(self.current_view())
         self.show_animation(self.current_animation(now_ms))
@@ -164,6 +181,21 @@ class SoundlessMode:
             return
 
         self.feedback = None
+        self.talon.set_control_mouse(True)
+
+    def follow_voice_grid_closing(self):
+        """Turn control mouse back on when a grid opened by voice or parrot has closed.
+
+        That grid turns control mouse back to the state it saved when it opened. The saved state
+        is off when the grid opened during the action feedback pause. During the pause,
+        finish_feedback turns control mouse on when the pause ends instead.
+        """
+        voice_grid_open = self.is_grid_opened_by_voice()
+        voice_grid_closed = self.voice_grid_was_open and not voice_grid_open
+        self.voice_grid_was_open = voice_grid_open
+        if not voice_grid_closed or self.feedback is not None:
+            return
+
         self.talon.set_control_mouse(True)
 
     def handle_frame(self, now_ms):

@@ -60,6 +60,11 @@ class DwellProgressTest(unittest.TestCase):
         state = look(new_tracker(), "launch", [0, 1150], dwell_ms=2000)
         self.assertEqual(state, DwellState("launch", 0.5, False))
 
+    def test_a_dwell_time_of_zero_fires_just_after_the_grace_period(self):
+        tracker = new_tracker()
+        states = [tracker.update("a", 0, now_ms) for now_ms in (0, GRACE_MS, GRACE_MS + 1)]
+        self.assertEqual(states, [DwellState("a", 0.0, False), DwellState("a", 0.0, False), DwellState("a", 1.0, True)])
+
     def test_eyes_passing_over_cells_never_start_a_fill(self):
         tracker = new_tracker()
         passes = [("a", 0), ("b", 100), ("c", 200), ("d", 300)]

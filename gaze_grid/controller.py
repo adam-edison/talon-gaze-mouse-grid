@@ -15,8 +15,9 @@ from .geometry import (
     narrow_to_cell,
     rect_contains,
 )
+from .flow import CLICK_ACTIONS
 from .layout import GridHistory, fit_grid
-from .pointer import drag_between
+from .pointer import click_at, drag_between
 
 GRID_MODE = "user.gaze_mouse_grid"
 RESTORABLE_MODES = ("command", "dictation")
@@ -44,10 +45,20 @@ class GazeMouseGrid:
         self.waiting_for_gaze = False
         self.hint_pos = None
         self._draw_rect_cache = None
+        self.leaves_room_for_toolbar = False
         self.saved_tracking = NO_TRACKING
         self.saved_modes = None
         self.history = GridHistory()
         self.drag_source = None
+
+    def set_toolbar_room(self, leaves_room):
+        """Shrink the drawn grid so the soundless toolbar fits around it, or stop shrinking it. Soundless mode calls this when it starts and stops."""
+        self.leaves_room_for_toolbar = leaves_room
+        self._draw_rect_cache = None
+
+    def set_saved_control_mouse(self, on):
+        """Change the control mouse state that the grid turns back on or off when it closes."""
+        self.saved_tracking = self.saved_tracking._replace(control=on)
 
     def activate(self):
         """Switch to grid mode and open the grid where the user is looking, unless the grid is already open."""
@@ -111,7 +122,10 @@ class GazeMouseGrid:
         return self.active or self.waiting_for_gaze
 
     def click(self):
-        """Click at the target and close the grid, unless the cursor is outside the drawn grid."""
+        """Click at the target and close the grid, unless the grid is not showing yet or the cursor is outside the drawn grid."""
+        if not self.active:
+            return
+
         if self.is_cursor_off_grid():
             self.talon.notify(OFF_GRID_NOTICE)
             return
@@ -264,9 +278,9 @@ class GazeMouseGrid:
         return self._draw_rect_cache
 
     def compute_draw_rect(self):
-        """Return the drawn grid area: the display ratio of the screen, shrunk in soundless mode to fit inside the toolbar."""
+        """Return the drawn grid area: the display ratio of the screen, shrunk while soundless mode runs to fit inside the toolbar."""
         ratio = self.talon.setting("user.gaze_grid_display_ratio")
-        if not self.talon.setting("user.gaze_grid_soundless"):
+        if not self.leaves_room_for_toolbar:
             return calc_draw_rect(self.screen_rect, self.rect, ratio)
 
         button_size = self.talon.setting("user.gaze_grid_toolbar_button_size")
@@ -316,12 +330,13 @@ class GazeMouseGrid:
         self.update_screenshot()
 
     def click_target(self):
-        """Close the grid, which moves the mouse to the target, then left click."""
+        """Close the grid, then left click at the target with control mouse paused, so the eye tracker cannot move the cursor first."""
         if not self.active:
             return
 
+        target = self.cursor_to_target()
         self.close()
-        self.talon.mouse_click(0)
+        click_at(self.talon, CLICK_ACTIONS["left"], target)
 
     def update_screenshot(self):
         """Hide the grid and the soundless overlay, then capture the target area as the grid background."""
@@ -330,7 +345,14 @@ class GazeMouseGrid:
         self.talon.after(SCREENSHOT_DELAY, self.finish_capture)
 
     def finish_capture(self):
-        """Capture the target area, show the grid again, then show the soundless overlay on top of the grid."""
+        """Capture the target area, show the grid again, then show the soundless overlay on top of the grid.
+
+        When the grid closed before the screenshot was due, only show the soundless overlay again.
+        """
+        if not self.active:
+            self.talon.show_overlay()
+            return
+
         self.image = self.talon.capture(self.rect)
         self.talon.save_debug_capture(self.image, self.rect, self.screen_rect)
         self.talon.freeze_canvas()

@@ -192,6 +192,21 @@ class VoiceToggleTest(unittest.TestCase):
         soundless.sync_with_setting()
         self.assertEqual(on_or_off(talon, soundless), {"running": False, "overlay open": False})
 
+    def test_soundless_mode_turned_on_by_voice_shrinks_the_grid_to_fit_inside_the_toolbar(self):
+        talon, grid, soundless = soundless_with_setting_off()
+        talon.settings["user.gaze_grid_display_ratio"] = 0.8
+        soundless.toggle()
+        open_grid(talon)
+        draw_rect = Rect(*[round(value, 2) for value in grid.calc_draw_rect()])
+        self.assertEqual(draw_rect, Rect(213.33, 120, 1493.33, 840))
+
+    def test_soundless_mode_turned_off_by_voice_stops_shrinking_a_grid_opened_by_voice(self):
+        talon, grid, soundless = start_soundless(**{"user.gaze_grid_display_ratio": 0.8})
+        soundless.toggle()
+        grid.activate()
+        talon.run_timers()
+        self.assertEqual(grid.calc_draw_rect(), Rect(192, 108, 1536, 864))
+
 
 class LaunchTest(unittest.TestCase):
     def test_glancing_at_the_launch_button_for_under_the_dwell_time_does_nothing(self):
@@ -433,6 +448,29 @@ class CancelTest(unittest.TestCase):
         look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
         result = {"step": soundless.flow.state, "view": soundless.view}
         self.assertEqual(result, {"step": IDLE, "view": EMPTY_VIEW})
+
+    def test_control_mouse_comes_back_on_after_a_grid_opened_by_voice_during_the_action_pause_closes(self):
+        talon, grid, soundless = start_soundless()
+        open_grid(talon)
+        select(talon, "left")
+        dwell_on_middle_cell(talon)
+        grid.activate()
+        talon.run_timers()
+        wait_out_action_pause(talon)
+        grid.deactivate()
+        talon.run_frame(NO_BUTTON, talon.now + FRAME_MS)
+        self.assertTrue(talon.tracking.control)
+
+    def test_stopping_soundless_mode_while_a_grid_opened_by_voice_is_open_restores_control_mouse_when_that_grid_closes(self):
+        talon, grid, soundless = soundless_with_setting_off()
+        soundless.toggle()
+        grid.activate()
+        talon.run_timers()
+        soundless.toggle()
+        control_while_the_grid_is_open = talon.tracking.control
+        grid.deactivate()
+        result = {"while the grid is open": control_while_the_grid_is_open, "after the grid closes": talon.tracking.control}
+        self.assertEqual(result, {"while the grid is open": True, "after the grid closes": False})
 
 
 class DragTest(unittest.TestCase):

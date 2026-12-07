@@ -9,6 +9,8 @@ from typing import NamedTuple
 
 from .geometry import Cell, Rect, cell_rect, clamp, rect_contains
 
+MIN_DWELL_MS = 1
+
 
 class DwellState(NamedTuple):
     target_id: object
@@ -58,9 +60,13 @@ class DwellTracker:
         self.start_ms = max(now_ms, self.ready_ms)
 
     def progress(self, dwell_ms, now_ms):
-        """Return how full the fill is, from 0 to 1, counting from the end of the grace period."""
+        """Return how full the fill is, from 0 to 1, counting from the end of the grace period.
+
+        A dwell time under 1 ms counts as 1 ms, so the target fires once the grace period ends.
+        """
+        fill_ms = max(dwell_ms, MIN_DWELL_MS)
         filling_ms = now_ms - self.start_ms - self.grace_ms
-        return clamp(filling_ms / dwell_ms, 0, 1)
+        return clamp(filling_ms / fill_ms, 0, 1)
 
     def fire(self, now_ms):
         """Start the refractory period, and restart the dwell clock at the end of that period."""

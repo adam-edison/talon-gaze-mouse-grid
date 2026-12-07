@@ -215,14 +215,22 @@ gaze_grid = GazeMouseGrid(talon_adapter)
 soundless = SoundlessMode(talon_adapter, gaze_grid)
 
 
-def check_settings():
-    """Start or stop soundless mode to match the soundless setting, and turn timing on or off to match the timing setting."""
-    soundless.sync_with_setting()
+def sync_timing_with_setting():
+    """Turn timing on or off to match the user.gaze_grid_debug_timing setting."""
     frame_timing.set_enabled(settings.get("user.gaze_grid_debug_timing"))
 
 
+SETTING_CHECKS = (soundless.sync_with_setting, sync_timing_with_setting)
+
+
+def check_settings():
+    """Run each setting check."""
+    for setting_check in SETTING_CHECKS:
+        setting_check()
+
+
 def start_setting_checks():
-    """Check the soundless and timing settings now, then every 500 ms."""
+    """Run each setting check now, then every 500 ms."""
     check_settings()
     cron.interval(SETTING_CHECK_INTERVAL, check_settings)
 
