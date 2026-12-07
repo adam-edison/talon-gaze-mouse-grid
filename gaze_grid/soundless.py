@@ -40,6 +40,9 @@ LAUNCH_BUTTON = "launch"
 NO_DWELL = DwellState(None, 0.0, False)
 PROMPT_WIDTH = 440
 PROMPT_HEIGHT = 48
+# The prompt hides once the gaze holds still this long. Each stop of the eyes while reading is
+# shorter than this, so reading the prompt does not hide it.
+PROMPT_HIDE_HOLD_MS = 300
 RING_WIDTH = 4
 
 
@@ -159,7 +162,7 @@ class SoundlessMode:
         now_ms = self.talon.now_ms()
         self.finish_feedback(now_ms)
         self.handle_frame(now_ms)
-        self.show_view(self.current_view())
+        self.show_view(self.current_view(now_ms))
         self.show_animation(self.current_animation(now_ms))
 
     def finish_feedback(self, now_ms):
@@ -215,7 +218,7 @@ class SoundlessMode:
         return self.flow.launch_fired()
 
     def wait_for_fixation(self, x, y, now_ms):
-        """Open the grid at the first fixation outside the launch button and the prompt. A second launch dwell stops waiting."""
+        """Open the grid at the first fixation outside the launch button. A second launch dwell stops waiting."""
         launch = self.launch_target()
         state = self.update_dwell([launch], x, y, now_ms)
         if state.fired:
@@ -229,11 +232,8 @@ class SoundlessMode:
         return self.flow.fixation_fired(fixation_point)
 
     def fixation_sample(self, launch, x, y):
-        """Return the gaze point for the fixation tracker, or None while the gaze is on the launch button or the prompt."""
+        """Return the gaze point for the fixation tracker, or None while the gaze is on the launch button."""
         if rect_contains(launch.rect, x, y):
-            return None
-
-        if rect_contains(self.prompt_area(), x, y):
             return None
 
         return (x, y)
@@ -337,7 +337,7 @@ class SoundlessMode:
     def drag(self, command):
         drag_between(self.talon, command.source, command.destination)
 
-    def current_view(self):
+    def current_view(self, now_ms):
         """Return what the overlay should draw for the current step of the flow."""
         if self.is_grid_opened_by_voice():
             return EMPTY_VIEW
@@ -345,7 +345,7 @@ class SoundlessMode:
         return OverlayView(
             buttons=self.visible_buttons(),
             drag_marker=self.flow.drag_source,
-            prompt=self.current_prompt(),
+            prompt=self.current_prompt(now_ms),
         )
 
     def current_animation(self, now_ms):
@@ -377,9 +377,15 @@ class SoundlessMode:
         center_x, center_y = ring.center
         return Rect(center_x - reach, center_y - reach, 2 * reach, 2 * reach)
 
-    def current_prompt(self):
-        """Return the prompt area while waiting for a fixation, or None at other steps."""
+    def current_prompt(self, now_ms):
+        """Return the prompt area while waiting for a fixation, until the gaze holds still long enough to hide the prompt.
+
+        Hiding the prompt shows the target under the prompt while the fixation ring shrinks.
+        """
         if self.flow.state != WAITING_FOR_FIXATION:
+            return None
+
+        if self.fixation.held_ms(now_ms) >= PROMPT_HIDE_HOLD_MS:
             return None
 
         return self.prompt_area()

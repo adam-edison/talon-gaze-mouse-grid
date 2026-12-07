@@ -280,12 +280,28 @@ class LaunchTest(unittest.TestCase):
         result = {"grid open": grid.is_open(), "step": soundless.flow.state}
         self.assertEqual(result, {"grid open": False, "step": WAITING_FOR_FIXATION})
 
-    def test_reading_the_prompt_does_not_open_the_grid_on_the_prompt(self):
+    def test_holding_the_gaze_on_the_prompt_opens_the_grid_there(self):
         talon, grid, soundless = start_soundless()
         look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
         fixate(talon, PROMPT)
-        result = {"grid open": grid.is_open(), "animation": soundless.animation}
-        self.assertEqual(result, {"grid open": False, "animation": None})
+        result = {"grid open": grid.is_open(), "hint": grid.hint_pos}
+        self.assertEqual(result, {"grid open": True, "hint": (960.0, 540.0)})
+
+    def test_the_prompt_hides_once_the_gaze_holds_still(self):
+        talon, grid, soundless = start_soundless()
+        look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
+        start = talon.now + FRAME_MS
+        talon.run_frame(PROMPT, start)
+        talon.run_frame(PROMPT, start + 400)
+        self.assertIsNone(soundless.view.prompt)
+
+    def test_reading_across_the_prompt_keeps_the_prompt_on_screen(self):
+        talon, grid, soundless = start_soundless()
+        look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
+        start = talon.now + FRAME_MS
+        words = [(800, 540), (900, 540), (1000, 540), (1100, 540)]
+        run_frames(talon, [(word, start + 250 * index) for index, word in enumerate(words)])
+        self.assertEqual(soundless.view.prompt, Rect(740, 516, 440, 48))
 
     def test_a_second_launch_dwell_stops_waiting(self):
         talon, grid, soundless = start_soundless()

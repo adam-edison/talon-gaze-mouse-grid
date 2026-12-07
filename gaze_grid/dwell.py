@@ -102,11 +102,14 @@ class FixationTracker:
 
     def progress(self, now_ms):
         """Return how far the current fixation has run, from 0 to 1. Return 0 when there is no anchor."""
-        if self.anchor is None:
-            return 0.0
+        return clamp(self.held_ms(now_ms) / self.fixation_ms, 0, 1)
 
-        held_ms = now_ms - self.anchor_ms
-        return clamp(held_ms / self.fixation_ms, 0, 1)
+    def held_ms(self, now_ms):
+        """Return how long the gaze has stayed near the current anchor. Return 0 when there is no anchor."""
+        if self.anchor is None:
+            return 0
+
+        return now_ms - self.anchor_ms
 
     def is_near_anchor(self, point):
         """Report whether point lies within radius of the anchor."""
