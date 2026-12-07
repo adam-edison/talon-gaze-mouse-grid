@@ -28,13 +28,6 @@ def launch_rect(screen_rect, center_x_fraction, center_y_fraction, width, height
     return Rect(left, top, width, height)
 
 
-def prompt_rect(screen_rect, width, height):
-    """Return the area of the prompt shown while soundless mode waits for a fixation, centred in screen_rect."""
-    left = screen_rect.x + (screen_rect.width - width) / 2
-    top = screen_rect.y + (screen_rect.height - height) / 2
-    return Rect(left, top, width, height)
-
-
 def fit_grid(screen_rect, target_rect, ratio, button_size):
     """Return the drawn grid area, shrunk when needed so a row of buttons fits on each side.
 

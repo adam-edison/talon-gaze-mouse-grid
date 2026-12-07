@@ -2,8 +2,8 @@
 
 Each test drives soundless mode frame by frame through FakeTalon, with made-up gaze
 points and timestamps. The screen is 1920 x 1080 with the default settings, so the
-launch button is at (925, 1010, 70, 70). A grid opened around TARGET is drawn at
-(480, 270, 960, 540), with the toolbar buttons laid out around it.
+launch button is at (925, 1010, 70, 70). The launch dwell opens the grid over the whole screen.
+The grid is drawn at (480, 270, 960, 540), with the toolbar buttons laid out around it.
 
 Talon loads every .py file in the user folder, including this one. Inside Talon the
 import below is skipped, so the test classes are defined but never run.
@@ -18,7 +18,7 @@ if not RUNNING_IN_TALON:
     from fake_talon import FakeTalon
     from gaze_grid.controller import GRID_MODE, GazeMouseGrid
     from gaze_grid.dwell import fill_rect
-    from gaze_grid.flow import GRID_OPEN, IDLE, WAITING_FOR_FIXATION
+    from gaze_grid.flow import GRID_OPEN, IDLE
     from gaze_grid.geometry import Rect
     from gaze_grid.soundless import EMPTY_VIEW, AnimationView, ButtonView, OverlayView, Ring, SoundlessMode
 
@@ -27,16 +27,15 @@ WAIT_AFTER_A_DWELL_MS = 400 + 150
 LAUNCH_DWELL_MS = 2000
 TOOLBAR_DWELL_MS = 1500
 CELL_DWELL_MS = 1000
-FIXATION_MS = 1500
 ACTION_PAUSE_MS = 800
 
 LAUNCH = (960, 1045)
-PROMPT = (960, 540)
-TARGET = (700, 600)
-OPENED_RECT = (220, 330, 960, 540)
+# A gaze point away from the launch button and the toolbar.
+NO_BUTTON = (700, 600)
+WHOLE_SCREEN = (0, 0, 1920, 1080)
 MIDDLE_CELL = (880, 495)
-MIDDLE_CELL_TARGET = (620, 555)
-ZOOMED_RECT = (380, 420, 480, 270)
+MIDDLE_CELL_TARGET = (800, 450)
+ZOOMED_RECT = (320, 180, 960, 540)
 BUTTON_CENTRES = {
     "zoom": (660, 210),
     "left": (780, 210),
@@ -80,18 +79,9 @@ def look_at(talon, point, dwell_ms):
     talon.run_timers()
 
 
-def fixate(talon, point):
-    """Hold the gaze on point for the fixation time."""
-    start = talon.now + FRAME_MS
-    talon.run_frame(point, start)
-    talon.run_frame(point, start + FIXATION_MS)
-    talon.run_timers()
-
-
 def open_grid(talon):
-    """Dwell on the launch button, then fixate on TARGET, so the grid opens around TARGET."""
+    """Dwell on the launch button, so the grid opens over the whole screen."""
     look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
-    fixate(talon, TARGET)
 
 
 def select(talon, button):
@@ -104,7 +94,7 @@ def dwell_on_middle_cell(talon):
 
 def wait_out_action_pause(talon):
     """Run one frame after the action feedback pause has ended."""
-    talon.run_frame(TARGET, talon.now + ACTION_PAUSE_MS)
+    talon.run_frame(NO_BUTTON, talon.now + ACTION_PAUSE_MS)
 
 
 def summary(talon, grid, soundless):
@@ -229,16 +219,6 @@ class LaunchTest(unittest.TestCase):
         run_frames(talon, [(LAUNCH, now) for now in range(FRAME_MS, 1500, FRAME_MS)])
         self.assertEqual(talon.overlay_redraws, redraws_before_the_fill)
 
-    def test_a_full_launch_dwell_turns_the_launch_button_blue_and_waits_for_a_fixation(self):
-        talon, grid, soundless = start_soundless()
-        look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
-        result = {"step": soundless.flow.state, "buttons": soundless.view.buttons}
-        expected = {
-            "step": WAITING_FOR_FIXATION,
-            "buttons": (ButtonView("launch", Rect(925, 1010, 70, 70), True, False),),
-        }
-        self.assertEqual(result, expected)
-
     def test_reading_without_holding_on_the_launch_button_opens_nothing(self):
         talon, grid, soundless = start_soundless()
         reading_points = [(200 + 300 * (index % 5), 400 + 40 * (index % 9)) for index in range(100)]
@@ -251,72 +231,20 @@ class LaunchTest(unittest.TestCase):
             "control mouse": True,
         })
 
-    def test_waiting_for_a_fixation_shows_the_prompt_in_the_middle_of_the_screen(self):
-        talon, grid, soundless = start_soundless()
-        look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
-        self.assertEqual(soundless.view.prompt, Rect(740, 516, 440, 48))
-
     def test_the_launch_button_sits_above_the_dock(self):
         talon, grid, soundless = start_soundless()
         talon.visible_screen = Rect(0, 25, 1920, 975)
         talon.run_frame((0, 500), 0)
         self.assertEqual(soundless.view.buttons, (ButtonView("launch", Rect(925, 930, 70, 70), False, False),))
 
-    def test_the_fixation_ring_shrinks_around_the_gaze_while_the_gaze_holds_still(self):
-        talon, grid, soundless = start_soundless()
-        look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
-        start = talon.now + FRAME_MS
-        talon.run_frame(TARGET, start)
-        talon.run_frame(TARGET, start + FIXATION_MS / 2)
-        self.assertEqual(soundless.animation, AnimationView(Rect(636, 536, 128, 128), None, Ring(TARGET, 30.0)))
-
-    def test_glancing_at_the_target_for_under_the_fixation_time_opens_nothing(self):
-        talon, grid, soundless = start_soundless()
-        look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
-        start = talon.now + FRAME_MS
-        talon.run_frame(TARGET, start)
-        talon.run_frame(TARGET, start + FIXATION_MS - 100)
-        talon.run_frame((1500, 900), start + FIXATION_MS)
-        result = {"grid open": grid.is_open(), "step": soundless.flow.state}
-        self.assertEqual(result, {"grid open": False, "step": WAITING_FOR_FIXATION})
-
-    def test_holding_the_gaze_on_the_prompt_opens_the_grid_there(self):
-        talon, grid, soundless = start_soundless()
-        look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
-        fixate(talon, PROMPT)
-        result = {"grid open": grid.is_open(), "hint": grid.hint_pos}
-        self.assertEqual(result, {"grid open": True, "hint": (960.0, 540.0)})
-
-    def test_the_prompt_hides_once_the_gaze_holds_still(self):
-        talon, grid, soundless = start_soundless()
-        look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
-        start = talon.now + FRAME_MS
-        talon.run_frame(PROMPT, start)
-        talon.run_frame(PROMPT, start + 400)
-        self.assertIsNone(soundless.view.prompt)
-
-    def test_reading_across_the_prompt_keeps_the_prompt_on_screen(self):
-        talon, grid, soundless = start_soundless()
-        look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
-        start = talon.now + FRAME_MS
-        words = [(800, 540), (900, 540), (1000, 540), (1100, 540)]
-        run_frames(talon, [(word, start + 250 * index) for index, word in enumerate(words)])
-        self.assertEqual(soundless.view.prompt, Rect(740, 516, 440, 48))
-
-    def test_a_second_launch_dwell_stops_waiting(self):
-        talon, grid, soundless = start_soundless()
-        look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
-        look_at(talon, LAUNCH, LAUNCH_DWELL_MS)
-        self.assertEqual(soundless.flow.state, IDLE)
-
-
 class OpenTest(unittest.TestCase):
-    def test_a_fixation_after_the_launch_dwell_opens_the_grid_around_the_fixation(self):
+    def test_a_full_launch_dwell_opens_the_grid_over_the_whole_screen_with_no_highlighted_cell(self):
         talon, grid, soundless = start_soundless()
         open_grid(talon)
-        result = {"rect": grid.rect, "summary": summary(talon, grid, soundless)}
+        result = {"rect": grid.rect, "highlighted point": grid.hint_pos, "summary": summary(talon, grid, soundless)}
         expected = {
-            "rect": Rect(*OPENED_RECT),
+            "rect": Rect(*WHOLE_SCREEN),
+            "highlighted point": None,
             "summary": {
                 "grid open": True,
                 "step": GRID_OPEN,
@@ -382,14 +310,14 @@ class ZoomTest(unittest.TestCase):
         open_grid(talon)
         dwell_on_middle_cell(talon)
         select(talon, "back")
-        self.assertEqual(grid.rect, Rect(*OPENED_RECT))
+        self.assertEqual(grid.rect, Rect(*WHOLE_SCREEN))
 
     def test_back_at_the_first_grid_changes_nothing(self):
         talon, grid, soundless = start_soundless()
         open_grid(talon)
         select(talon, "back")
         result = {"rect": grid.rect, "captures": len(talon.captures)}
-        self.assertEqual(result, {"rect": Rect(*OPENED_RECT), "captures": 1})
+        self.assertEqual(result, {"rect": Rect(*WHOLE_SCREEN), "captures": 1})
 
 
 class ClickTest(unittest.TestCase):
@@ -416,7 +344,7 @@ class ClickTest(unittest.TestCase):
         talon.run_frame(LAUNCH, talon.now + ACTION_PAUSE_MS / 2)
         result = {"animation": soundless.animation, "inputs": talon.inputs}
         expected = {
-            "animation": AnimationView(Rect(556, 491, 128, 128), None, Ring(MIDDLE_CELL_TARGET, 30.0)),
+            "animation": AnimationView(Rect(736, 386, 128, 128), None, Ring(MIDDLE_CELL_TARGET, 30.0)),
             "inputs": [],
         }
         self.assertEqual(result, expected)
@@ -494,7 +422,7 @@ class CancelTest(unittest.TestCase):
         talon, grid, soundless = start_soundless()
         open_grid(talon)
         grid.deactivate()
-        talon.run_frame(TARGET, talon.now + FRAME_MS)
+        talon.run_frame(NO_BUTTON, talon.now + FRAME_MS)
         result = {"step": soundless.flow.state, "buttons": [button.button_id for button in soundless.view.buttons]}
         self.assertEqual(result, {"step": IDLE, "buttons": ["launch"]})
 
@@ -531,7 +459,7 @@ class DragTest(unittest.TestCase):
         moves = [event for event in talon.inputs if event[0] == "move"]
         result = {"press and release": drag_inputs, "moves after closing": len(moves) - 1}
         expected = {
-            "press and release": [("press", 0, MIDDLE_CELL_TARGET), ("release", 0, (940.0, 560.0))],
+            "press and release": [("press", 0, MIDDLE_CELL_TARGET), ("release", 0, (1440.0, 460.0))],
             "moves after closing": 11,
         }
         self.assertEqual(result, expected)

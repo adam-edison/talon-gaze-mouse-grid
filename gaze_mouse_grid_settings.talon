@@ -45,12 +45,8 @@ settings():
     # Say "gaze grid soundless" to turn soundless mode on or off at any time.
     user.gaze_grid_soundless = false
 
-    # How long to look at the launch button to start a click.
+    # How long to look at the launch button to open the grid over the whole screen.
     user.gaze_grid_launch_dwell_time = "2000ms"
-
-    # How long the gaze must hold still on the target before the grid opens there.
-    # A blue ring around the gaze shrinks while the gaze holds still.
-    user.gaze_grid_fixation_time = "1500ms"
 
     # How long to look at a toolbar button to select it.
     user.gaze_grid_toolbar_dwell_time = "1500ms"
@@ -61,9 +57,6 @@ settings():
     # How long the cursor stays still at the target after an action, while a blue ring shrinks around the target.
     # Control mouse comes back on when the ring is gone.
     user.gaze_grid_action_pause = "800ms"
-
-    # How far in pixels the gaze may move during a fixation.
-    user.gaze_grid_dwell_radius = 60
 
     # Dwell fill color in RRGGBBAA hex format.
     user.gaze_grid_dwell_fill_color = "3399ff66"

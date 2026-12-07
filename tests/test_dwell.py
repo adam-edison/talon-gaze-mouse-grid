@@ -15,7 +15,6 @@ if not RUNNING_IN_TALON:
     from gaze_grid.dwell import (
         DwellState,
         DwellTracker,
-        FixationTracker,
         Target,
         cell_targets,
         fill_rect,
@@ -26,8 +25,6 @@ if not RUNNING_IN_TALON:
 GRACE_MS = 150
 REFRACTORY_MS = 400
 CELL_DWELL_MS = 1000
-FIXATION_RADIUS = 60
-FIXATION_MS = 600
 FULL_GRID = (480, 270, 960, 540)
 
 
@@ -118,56 +115,6 @@ class DwellRefractoryTest(unittest.TestCase):
         fire_on_cell_a(tracker)
         state = look(tracker, "a", [1166, 2700])
         self.assertEqual(state, DwellState("a", 1.0, True))
-
-
-def fixate(tracker, samples):
-    """Feed the fixation tracker (point, time) samples, and return the result for the last one."""
-    results = [tracker.update(point, now_ms) for point, now_ms in samples]
-    return results[-1]
-
-
-def new_fixation_tracker():
-    return FixationTracker(FIXATION_RADIUS, FIXATION_MS)
-
-
-class FixationTest(unittest.TestCase):
-    def test_reports_nothing_before_the_fixation_time(self):
-        samples = [((100, 100), 0), ((100, 100), 599)]
-        self.assertIsNone(fixate(new_fixation_tracker(), samples))
-
-    def test_jitter_inside_the_radius_completes_at_the_average_point(self):
-        samples = [((100, 100), 0), ((130, 100), 300), ((100, 130), 600)]
-        self.assertEqual(fixate(new_fixation_tracker(), samples), (110.0, 110.0))
-
-    def test_a_jump_past_the_radius_restarts_the_fixation_at_the_new_point(self):
-        tracker = new_fixation_tracker()
-        fixate(tracker, [((100, 100), 0), ((200, 100), 300)])
-        results = [
-            tracker.update((200, 100), 800),
-            tracker.update((200, 100), 900),
-        ]
-        self.assertEqual(results, [None, (200.0, 100.0)])
-
-    def test_a_missing_sample_restarts_the_fixation(self):
-        tracker = new_fixation_tracker()
-        fixate(tracker, [((100, 100), 0), (None, 300)])
-        results = [
-            tracker.update((100, 100), 600),
-            tracker.update((100, 100), 1200),
-        ]
-        self.assertEqual(results, [None, (100.0, 100.0)])
-
-    def test_completes_once_and_then_starts_a_new_fixation(self):
-        tracker = new_fixation_tracker()
-        fixate(tracker, [((100, 100), 0), ((100, 100), 600)])
-        self.assertIsNone(tracker.update((100, 100), 616))
-
-    def test_progress_counts_from_the_anchor_and_is_zero_without_an_anchor(self):
-        tracker = new_fixation_tracker()
-        before_any_sample = tracker.progress(0)
-        fixate(tracker, [((100, 100), 1000), ((110, 100), 1150)])
-        result = {"before any sample": before_any_sample, "a quarter in": tracker.progress(1150)}
-        self.assertEqual(result, {"before any sample": 0.0, "a quarter in": 0.25})
 
 
 class FillRectTest(unittest.TestCase):

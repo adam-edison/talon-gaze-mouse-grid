@@ -82,13 +82,7 @@ mod.setting(
     "gaze_grid_launch_dwell_time",
     type=str,
     default="2000ms",
-    desc="How long to look at the launch button to start a click",
-)
-mod.setting(
-    "gaze_grid_fixation_time",
-    type=str,
-    default="1500ms",
-    desc="How long the gaze must hold still on the target before the grid opens there",
+    desc="How long to look at the launch button to open the grid over the whole screen",
 )
 mod.setting(
     "gaze_grid_toolbar_dwell_time",
@@ -107,12 +101,6 @@ mod.setting(
     type=str,
     default="800ms",
     desc="How long the cursor stays still at the target after an action, while a blue ring shrinks around the target",
-)
-mod.setting(
-    "gaze_grid_dwell_radius",
-    type=int,
-    default=60,
-    desc="How far in pixels the gaze may move during a fixation",
 )
 mod.setting(
     "gaze_grid_dwell_fill_color",

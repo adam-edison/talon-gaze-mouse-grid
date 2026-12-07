@@ -7,7 +7,6 @@ only runs the commands. Every point is a real-screen point. Nothing here imports
 from dataclasses import dataclass
 
 IDLE = "idle"
-WAITING_FOR_FIXATION = "waiting_for_fixation"
 GRID_OPEN = "grid_open"
 
 ZOOM = "zoom"
@@ -41,8 +40,8 @@ CLICK_ACTIONS = {
 
 
 @dataclass(frozen=True)
-class OpenGridAt:
-    point: tuple
+class OpenWholeScreen:
+    """Open the grid over the whole screen."""
 
 
 @dataclass(frozen=True)
@@ -88,25 +87,13 @@ class SoundlessFlow:
         self.drag_source = None
 
     def launch_fired(self):
-        """Start waiting for a fixation when idle, or stop waiting when already waiting."""
+        """Open the grid over the whole screen with Zoom selected, unless the grid is already open."""
         if self.state == GRID_OPEN:
-            return []
-
-        if self.state == WAITING_FOR_FIXATION:
-            self.state = IDLE
-            return []
-
-        self.state = WAITING_FOR_FIXATION
-        return []
-
-    def fixation_fired(self, point):
-        """Open the grid around point with Zoom selected, when waiting for a fixation."""
-        if self.state != WAITING_FOR_FIXATION:
             return []
 
         self.state = GRID_OPEN
         self.selected = ZOOM
-        return [OpenGridAt(point)]
+        return [OpenWholeScreen()]
 
     def toolbar_fired(self, button):
         """Run Back or Cancel, or select any other toolbar action, while the grid is open."""

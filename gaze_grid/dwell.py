@@ -5,7 +5,6 @@ rises inside the target while the dwell runs. Nothing here imports Talon, and ev
 function takes the time in milliseconds, so the unit tests use made-up timestamps.
 """
 
-import math
 from typing import NamedTuple
 
 from .geometry import Cell, Rect, cell_rect, clamp, rect_contains
@@ -67,75 +66,6 @@ class DwellTracker:
         """Start the refractory period, and restart the dwell clock at the end of that period."""
         self.ready_ms = now_ms + self.refractory_ms
         self.start_ms = self.ready_ms
-
-
-class FixationTracker:
-    """Detect a fixation: the gaze staying within radius pixels of an anchor point for fixation_ms.
-
-    The first gaze sample becomes the anchor. A sample farther than radius from the anchor
-    becomes the new anchor. A missing sample clears the anchor.
-    """
-
-    def __init__(self, radius, fixation_ms):
-        self.radius = radius
-        self.fixation_ms = fixation_ms
-        self.anchor = None
-        self.anchor_ms = 0
-        self.points = []
-
-    def update(self, point, now_ms):
-        """Record a gaze sample, and return the fixation point when the fixation completes, else None."""
-        if point is None:
-            self.clear()
-            return None
-
-        if not self.is_near_anchor(point):
-            self.start_anchor(point, now_ms)
-
-        self.points.append(point)
-        if now_ms - self.anchor_ms < self.fixation_ms:
-            return None
-
-        fixation_point = self.mean_point()
-        self.clear()
-        return fixation_point
-
-    def progress(self, now_ms):
-        """Return how far the current fixation has run, from 0 to 1. Return 0 when there is no anchor."""
-        return clamp(self.held_ms(now_ms) / self.fixation_ms, 0, 1)
-
-    def held_ms(self, now_ms):
-        """Return how long the gaze has stayed near the current anchor. Return 0 when there is no anchor."""
-        if self.anchor is None:
-            return 0
-
-        return now_ms - self.anchor_ms
-
-    def is_near_anchor(self, point):
-        """Report whether point lies within radius of the anchor."""
-        if self.anchor is None:
-            return False
-
-        distance = math.hypot(point[0] - self.anchor[0], point[1] - self.anchor[1])
-        return distance <= self.radius
-
-    def start_anchor(self, point, now_ms):
-        """Make point the new anchor, and drop the samples recorded around the old anchor."""
-        self.anchor = point
-        self.anchor_ms = now_ms
-        self.points = []
-
-    def mean_point(self):
-        """Return the average of the samples recorded around the anchor."""
-        count = len(self.points)
-        mean_x = sum(point[0] for point in self.points) / count
-        mean_y = sum(point[1] for point in self.points) / count
-        return mean_x, mean_y
-
-    def clear(self):
-        """Drop the anchor and its samples."""
-        self.anchor = None
-        self.points = []
 
 
 def fill_rect(rect, progress):

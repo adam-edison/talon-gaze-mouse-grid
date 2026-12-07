@@ -1,4 +1,4 @@
-"""Drawing for soundless mode: the buttons, the drag source marker and the prompt on the overlay canvas, and the dwell fill and the ring on the animation canvas.
+"""Drawing for soundless mode: the buttons and the drag source marker on the overlay canvas, and the dwell fill and the action feedback ring on the animation canvas.
 
 SoundlessMode in gaze_grid/soundless.py decides what to show. This file only draws those views on Talon canvases.
 """
@@ -20,8 +20,6 @@ LABEL_COLOR = "ffffffff"
 LABEL_TEXT_SIZE = 18
 MARKER_COLOR = "1f6fd1ff"
 MARKER_RADIUS = 12
-PROMPT_TEXT = "Look at your target and hold still"
-PROMPT_TEXT_SIZE = 22
 RING_COLOR = "1f6fd1ff"
 
 LABELS = {
@@ -45,12 +43,11 @@ _loaded_faces = {}
 
 
 def draw_overlay_view(c, view):
-    """Draw every button in the view, then the drag source marker and the prompt."""
+    """Draw every button in the view, then the drag source marker."""
     for button in view.buttons:
         draw_button(c, button)
 
     draw_drag_marker(c, view.drag_marker)
-    draw_prompt(c, view.prompt)
 
 
 def draw_animation_view(c, animation):
@@ -162,17 +159,8 @@ def draw_drag_marker(c, point):
     c.draw_circle(point[0], point[1], MARKER_RADIUS)
 
 
-def draw_prompt(c, area):
-    """Draw the prompt that tells the user to look at the target: white text on a dark box."""
-    if area is None:
-        return
-
-    fill_area(c, area, BUTTON_COLOR)
-    draw_centred_text(c, PROMPT_TEXT, PROMPT_TEXT_SIZE, area)
-
-
 def draw_ring(c, ring):
-    """Draw the fixation ring or the action feedback ring as a blue circle outline."""
+    """Draw the action feedback ring as a blue circle outline."""
     if ring is None or ring.radius <= 0:
         return
 

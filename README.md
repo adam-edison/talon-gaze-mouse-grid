@@ -61,13 +61,12 @@ While soundless mode is on, control mouse stays on and the cursor follows your g
 
 ### How a soundless click goes
 
-1. A launch button with a crosshair icon is always on screen, in the middle of the bottom edge by default. Look at it for 2 seconds. It turns blue, and the prompt "Look at your target and hold still" appears in the middle of the screen.
-2. Look at your target and hold your gaze still. The prompt disappears once your gaze holds still, so you can see a target under the prompt. A blue ring appears around your gaze and shrinks while your gaze stays within 60 pixels. When the ring is gone, after 1.5 seconds, the grid opens zoomed around that point. Moving your gaze farther restarts the ring at the new point. To stop waiting instead, look at the blue launch button for 2 seconds again.
-3. The toolbar appears on all four sides of the grid, with Zoom selected.
-4. Look at a grid cell for 1 second to zoom into it. Repeat until the target is easy to hit.
-5. Look at an action button, such as Left, for 1.5 seconds. That button turns blue.
-6. Look at the target inside the grid for 1 second. The action happens at that exact point.
-7. The grid closes. The cursor stays at the target for 800 ms while a blue ring shrinks around the target, so you can see where the action happened. Then the cursor follows your gaze again, and the launch button is left on screen.
+1. A launch button with a crosshair icon is always on screen, in the middle of the bottom edge by default. Look at it for 2 seconds.
+2. The grid opens over the whole screen, with the toolbar on all four sides and Zoom selected.
+3. Look at the grid cell with your target for 1 second to zoom into it. Repeat until the target is easy to hit.
+4. Look at an action button, such as Left, for 1.5 seconds. That button turns blue.
+5. Look at the target inside the grid for 1 second. The action happens at that exact point.
+6. The grid closes. The cursor stays at the target for 800 ms while a blue ring shrinks around the target, so you can see where the action happened. Then the cursor follows your gaze again, and the launch button is left on screen.
 
 After each action, the selection goes back to Zoom.
 
@@ -132,12 +131,10 @@ All settings have sensible defaults. Override any setting by creating a `.talon`
 | Setting | Default | What it does |
 |---|---|---|
 | `user.gaze_grid_soundless` | `false` | Turns soundless mode on or off when Talon starts and whenever the setting changes |
-| `user.gaze_grid_launch_dwell_time` | `"2000ms"` | How long to look at the launch button to start a click |
-| `user.gaze_grid_fixation_time` | `"1500ms"` | How long the gaze must hold still on the target before the grid opens there |
+| `user.gaze_grid_launch_dwell_time` | `"2000ms"` | How long to look at the launch button to open the grid over the whole screen |
 | `user.gaze_grid_toolbar_dwell_time` | `"1500ms"` | How long to look at a toolbar button to select it |
 | `user.gaze_grid_cell_dwell_time` | `"1000ms"` | How long to look at a grid cell to zoom into it or to perform the selected action |
 | `user.gaze_grid_action_pause` | `"800ms"` | How long the cursor stays still at the target after an action, while a blue ring shrinks around the target |
-| `user.gaze_grid_dwell_radius` | `60` | How far in pixels the gaze may move during a fixation |
 | `user.gaze_grid_dwell_fill_color` | `"3399ff66"` | Dwell fill color in RRGGBBAA hex format |
 | `user.gaze_grid_launch_x` | `0.5` | Horizontal centre of the launch button, as a fraction of the screen width from the left edge |
 | `user.gaze_grid_launch_y` | `1.0` | Vertical centre of the launch button, as a fraction of the screen height from the top edge |

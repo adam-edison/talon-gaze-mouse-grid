@@ -4,7 +4,6 @@ Every Talon call goes through the adapter passed to GazeMouseGrid. Inside Talon 
 adapter is TalonAdapter in talon_adapter.py. The unit tests pass FakeTalon instead.
 """
 
-from functools import partial
 from typing import NamedTuple
 
 from .geometry import (
@@ -65,25 +64,26 @@ class GazeMouseGrid:
 
         self.show()
 
-    def open_at(self, x, y):
-        """Switch to grid mode and open the grid zoomed around (x, y), unless the grid is already open.
+    def open_whole_screen(self):
+        """Switch to grid mode and open the grid over the whole screen, unless the grid is already open.
 
-        Soundless mode uses this after a fixation, so the grid does not wait for the gaze to settle.
+        Soundless mode uses this after the launch dwell. The grid does not wait for the gaze to settle.
         """
         if self.is_open():
             return
 
         self.switch_to_grid_mode()
-        self.switch_back_if_failing(partial(self.start_opening_at, x, y))
+        self.switch_back_if_failing(self.start_opening_whole_screen)
 
-    def start_opening_at(self, x, y):
-        """Open the canvas when it is closed, save the eye tracking state, and show the grid around (x, y)."""
+    def start_opening_whole_screen(self):
+        """Open the canvas when it is closed, save the eye tracking state, and show the whole screen with no highlighted cell."""
         if not self.canvas_open:
             self.setup()
 
         self.save_eye_tracking_state()
         self.turn_off_zoom_mouse()
-        self.show_grid_at(x, y)
+        self.hint_pos = None
+        self.show_grid()
 
     def switch_back_if_failing(self, opening_step):
         """Run one step of opening the grid, and switch back to the saved modes when the step raises an error."""
@@ -182,9 +182,13 @@ class GazeMouseGrid:
         self.show_grid_at(gaze_x, gaze_y)
 
     def show_grid_at(self, x, y):
-        """Zoom around (x, y), switch from control1 to control mouse, and draw the grid."""
+        """Zoom around (x, y), highlight the cell at (x, y), and show the grid."""
         self.auto_narrow_to_cursor(x, y)
         self.hint_pos = (x, y)
+        self.show_grid()
+
+    def show_grid(self):
+        """Switch from control1 to control mouse, draw the grid, and capture the target area as the grid background."""
         self.talon.set_control1_mouse(False)
         self.enable_control_mouse()
 

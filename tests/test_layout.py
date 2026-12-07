@@ -16,7 +16,6 @@ if not RUNNING_IN_TALON:
         GridHistory,
         fit_grid,
         launch_rect,
-        prompt_rect,
         toolbar_targets,
     )
 
@@ -87,16 +86,6 @@ class LaunchRectTest(unittest.TestCase):
     def test_a_button_larger_than_the_screen_is_shrunk_to_the_screen(self):
         rect = launch_rect(screen(1920, 1080), 0.5625, 0.0, 3000, 2000)
         self.assertEqual(rect, Rect(0, 0, 1920, 1080))
-
-
-class PromptRectTest(unittest.TestCase):
-    def test_the_prompt_is_centred_on_the_screen(self):
-        rect = prompt_rect(screen(1920, 1080), 440, 48)
-        self.assertEqual(rect, Rect(740, 516, 440, 48))
-
-    def test_the_prompt_is_centred_in_a_screen_area_that_leaves_out_the_menu_bar_and_the_dock(self):
-        rect = prompt_rect(Rect(0, 25, 1920, 975), 440, 48)
-        self.assertEqual(rect, Rect(740, 488.5, 440, 48))
 
 
 class FitGridTest(unittest.TestCase):

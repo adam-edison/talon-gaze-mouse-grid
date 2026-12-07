@@ -17,7 +17,6 @@ if not RUNNING_IN_TALON:
         CLICK_ACTIONS,
         GRID_OPEN,
         IDLE,
-        WAITING_FOR_FIXATION,
         ZOOM,
         ActionFeedback,
         Back,
@@ -26,11 +25,10 @@ if not RUNNING_IN_TALON:
         Close,
         Drag,
         Narrow,
-        OpenGridAt,
+        OpenWholeScreen,
         SoundlessFlow,
     )
 
-FIXATION_POINT = (700, 400)
 CELL_POINT = (712, 405)
 SOURCE_POINT = (300, 200)
 DESTINATION_POINT = (1500, 900)
@@ -56,9 +54,8 @@ def expected(commands, state, selected=None, drag_source=None):
 
 
 def open_grid(flow):
-    """Dwell on the launch button, then fixate on the target, so the grid opens."""
-    flow.launch_fired()
-    return flow.fixation_fired(FIXATION_POINT)
+    """Dwell on the launch button, so the grid opens over the whole screen."""
+    return flow.launch_fired()
 
 
 def click_with(button):
@@ -84,26 +81,10 @@ class LaunchTest(unittest.TestCase):
         flow = SoundlessFlow()
         self.assertEqual(result(flow, []), expected([], IDLE))
 
-    def test_the_launch_dwell_starts_waiting_for_a_fixation(self):
+    def test_the_launch_dwell_opens_the_grid_over_the_whole_screen_with_zoom_selected(self):
         flow = SoundlessFlow()
         commands = flow.launch_fired()
-        self.assertEqual(result(flow, commands), expected([], WAITING_FOR_FIXATION))
-
-    def test_a_second_launch_dwell_stops_waiting(self):
-        flow = SoundlessFlow()
-        flow.launch_fired()
-        commands = flow.launch_fired()
-        self.assertEqual(result(flow, commands), expected([], IDLE))
-
-    def test_a_fixation_while_idle_does_nothing(self):
-        flow = SoundlessFlow()
-        commands = flow.fixation_fired(FIXATION_POINT)
-        self.assertEqual(result(flow, commands), expected([], IDLE))
-
-    def test_a_fixation_while_waiting_opens_the_grid_there_with_zoom_selected(self):
-        flow = SoundlessFlow()
-        commands = open_grid(flow)
-        self.assertEqual(result(flow, commands), expected([OpenGridAt(FIXATION_POINT)], GRID_OPEN))
+        self.assertEqual(result(flow, commands), expected([OpenWholeScreen()], GRID_OPEN))
 
     def test_a_launch_dwell_while_the_grid_is_open_does_nothing(self):
         flow = SoundlessFlow()
@@ -128,9 +109,8 @@ class ZoomTest(unittest.TestCase):
 
     def test_toolbar_and_cell_dwells_while_the_grid_is_closed_do_nothing(self):
         flow = SoundlessFlow()
-        flow.launch_fired()
         commands = flow.toolbar_fired("left") + flow.cell_fired(CELL_POINT)
-        self.assertEqual(result(flow, commands), expected([], WAITING_FOR_FIXATION))
+        self.assertEqual(result(flow, commands), expected([], IDLE))
 
 
 class ClickTest(unittest.TestCase):
@@ -171,7 +151,7 @@ class ClickTest(unittest.TestCase):
         flow.toolbar_fired("right")
         flow.cell_fired(CELL_POINT)
         commands = open_grid(flow)
-        self.assertEqual(result(flow, commands), expected([OpenGridAt(FIXATION_POINT)], GRID_OPEN))
+        self.assertEqual(result(flow, commands), expected([OpenWholeScreen()], GRID_OPEN))
 
 
 class CancelTest(unittest.TestCase):
@@ -181,12 +161,6 @@ class CancelTest(unittest.TestCase):
         flow.toolbar_fired("drag_end")
         commands = flow.toolbar_fired("cancel")
         self.assertEqual(result(flow, commands), expected([Close()], IDLE))
-
-    def test_cancel_while_waiting_for_a_fixation_returns_to_idle(self):
-        flow = SoundlessFlow()
-        flow.launch_fired()
-        commands = flow.cancel()
-        self.assertEqual(result(flow, commands), expected([], IDLE))
 
     def test_cancel_while_idle_clears_the_drag_source(self):
         flow = flow_with_drag_source()
@@ -201,12 +175,6 @@ class GridClosedTest(unittest.TestCase):
         flow.toolbar_fired("drag_end")
         flow.grid_closed()
         self.assertEqual(result(flow, []), expected([], IDLE, drag_source=SOURCE_POINT))
-
-    def test_a_grid_closed_while_waiting_for_a_fixation_keeps_waiting(self):
-        flow = SoundlessFlow()
-        flow.launch_fired()
-        flow.grid_closed()
-        self.assertEqual(result(flow, []), expected([], WAITING_FOR_FIXATION))
 
 
 class DragTest(unittest.TestCase):
@@ -225,7 +193,7 @@ class DragTest(unittest.TestCase):
         commands = open_grid(flow)
         self.assertEqual(
             result(flow, commands),
-            expected([OpenGridAt(FIXATION_POINT)], GRID_OPEN, drag_source=SOURCE_POINT),
+            expected([OpenWholeScreen()], GRID_OPEN, drag_source=SOURCE_POINT),
         )
 
     def test_drag_end_drags_from_the_source_to_the_point_and_forgets_the_source(self):

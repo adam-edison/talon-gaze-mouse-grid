@@ -5,9 +5,9 @@ whenever the setting changes. The "gaze grid soundless" voice command turns it o
 any time. While soundless mode is on, SoundlessMode runs once per frame. Each frame reads the gaze, updates the dwell on the target under the gaze, passes each fired
 dwell to SoundlessFlow, and runs the commands the flow returns.
 
-Two canvases show soundless mode. The full-screen overlay canvas draws the buttons, the drag
-marker and the prompt, and redraws only when one of them changes. The small animation canvas
-covers only the button or cell being filled, or the ring, and redraws every frame while the
+Two canvases show soundless mode. The full-screen overlay canvas draws the buttons and the drag
+marker, and redraws only when one of them changes. The small animation canvas covers only the
+button or cell being filled, or the action feedback ring, and redraws every frame while the
 fill grows or the ring shrinks.
 
 Every Talon call goes through the adapter, so the unit tests pass FakeTalon in place of TalonAdapter.
@@ -16,33 +16,28 @@ Every Talon call goes through the adapter, so the unit tests pass FakeTalon in p
 from dataclasses import dataclass
 
 from .durations import duration_ms
-from .dwell import DwellState, DwellTracker, FixationTracker, Target, cell_targets, fill_rect, hit_target
+from .dwell import DwellState, DwellTracker, Target, cell_targets, fill_rect, hit_target
 from .flow import (
     DRAG_END,
     GRID_OPEN,
-    WAITING_FOR_FIXATION,
     ActionFeedback,
     Back,
     Click,
     Close,
     Drag,
     Narrow,
-    OpenGridAt,
+    OpenWholeScreen,
     SoundlessFlow,
 )
-from .geometry import Rect, clamp, covering_pixel_rect, rect_contains
-from .layout import launch_rect, prompt_rect, toolbar_targets
+from .geometry import Rect, clamp, covering_pixel_rect
+from .layout import launch_rect, toolbar_targets
 from .pointer import click_at, drag_between
 
 GRACE_MS = 150
 REFRACTORY_MS = 400
 LAUNCH_BUTTON = "launch"
 NO_DWELL = DwellState(None, 0.0, False)
-PROMPT_WIDTH = 440
-PROMPT_HEIGHT = 48
-# The prompt hides once the gaze holds still this long. Each stop of the eyes while reading is
-# shorter than this, so reading the prompt does not hide it.
-PROMPT_HIDE_HOLD_MS = 300
+RING_RADIUS = 60
 RING_WIDTH = 4
 
 
@@ -71,11 +66,10 @@ class FeedbackPause:
 
 @dataclass(frozen=True)
 class OverlayView:
-    """What the full-screen overlay canvas draws. It changes only when a button, the drag marker or the prompt changes."""
+    """What the full-screen overlay canvas draws. It changes only when a button or the drag marker changes."""
 
     buttons: tuple
     drag_marker: tuple
-    prompt: tuple = None
 
 
 @dataclass(frozen=True)
@@ -104,7 +98,6 @@ class SoundlessMode:
         self.saved_control = False
         self.flow = SoundlessFlow()
         self.dwell = DwellTracker(GRACE_MS, REFRACTORY_MS)
-        self.fixation = None
         self.dwell_state = NO_DWELL
         self.dwell_target = None
         self.feedback = None
@@ -162,7 +155,7 @@ class SoundlessMode:
         now_ms = self.talon.now_ms()
         self.finish_feedback(now_ms)
         self.handle_frame(now_ms)
-        self.show_view(self.current_view(now_ms))
+        self.show_view(self.current_view())
         self.show_animation(self.current_animation(now_ms))
 
     def finish_feedback(self, now_ms):
@@ -201,42 +194,15 @@ class SoundlessMode:
         if self.flow.state == GRID_OPEN:
             return self.dwell_on_grid(x, y, now_ms)
 
-        if self.flow.state == WAITING_FOR_FIXATION:
-            return self.wait_for_fixation(x, y, now_ms)
-
         return self.dwell_on_launch(x, y, now_ms)
 
     def dwell_on_launch(self, x, y, now_ms):
-        """Dwell on the launch button. When the dwell fires, start waiting for a fixation."""
+        """Dwell on the launch button. When the dwell fires, open the grid over the whole screen."""
         state = self.update_dwell([self.launch_target()], x, y, now_ms)
         if not state.fired:
             return []
 
-        radius = self.talon.setting("user.gaze_grid_dwell_radius")
-        fixation_ms = duration_ms(self.talon.setting("user.gaze_grid_fixation_time"))
-        self.fixation = FixationTracker(radius, fixation_ms)
         return self.flow.launch_fired()
-
-    def wait_for_fixation(self, x, y, now_ms):
-        """Open the grid at the first fixation outside the launch button. A second launch dwell stops waiting."""
-        launch = self.launch_target()
-        state = self.update_dwell([launch], x, y, now_ms)
-        if state.fired:
-            return self.flow.launch_fired()
-
-        sample = self.fixation_sample(launch, x, y)
-        fixation_point = self.fixation.update(sample, now_ms)
-        if fixation_point is None:
-            return []
-
-        return self.flow.fixation_fired(fixation_point)
-
-    def fixation_sample(self, launch, x, y):
-        """Return the gaze point for the fixation tracker, or None while the gaze is on the launch button."""
-        if rect_contains(launch.rect, x, y):
-            return None
-
-        return (x, y)
 
     def dwell_on_grid(self, x, y, now_ms):
         """Dwell on the toolbar and the grid cells. A fired cell passes its real-screen point to the flow."""
@@ -275,11 +241,6 @@ class SoundlessMode:
         dwell_ms = duration_ms(self.talon.setting("user.gaze_grid_launch_dwell_time"))
         return Target(LAUNCH_BUTTON, rect, dwell_ms)
 
-    def prompt_area(self):
-        """Return the area of the prompt that tells the user to look at the target, in the middle of the screen area without the menu bar and the Dock."""
-        screen = self.talon.main_screen_visible_rect()
-        return prompt_rect(screen, PROMPT_WIDTH, PROMPT_HEIGHT)
-
     def toolbar(self):
         """Return the toolbar button targets around the drawn grid."""
         button_size = self.talon.setting("user.gaze_grid_toolbar_button_size")
@@ -301,7 +262,7 @@ class SoundlessMode:
     def run_command(self, command):
         """Run one flow command."""
         handlers = {
-            OpenGridAt: self.open_grid,
+            OpenWholeScreen: self.open_grid,
             Narrow: self.narrow,
             Back: self.back,
             Close: self.close_grid,
@@ -312,7 +273,7 @@ class SoundlessMode:
         handlers[type(command)](command)
 
     def open_grid(self, command):
-        self.grid.open_at(*command.point)
+        self.grid.open_whole_screen()
 
     def narrow(self, command):
         self.grid.narrow_at(*command.point)
@@ -337,16 +298,12 @@ class SoundlessMode:
     def drag(self, command):
         drag_between(self.talon, command.source, command.destination)
 
-    def current_view(self, now_ms):
+    def current_view(self):
         """Return what the overlay should draw for the current step of the flow."""
         if self.is_grid_opened_by_voice():
             return EMPTY_VIEW
 
-        return OverlayView(
-            buttons=self.visible_buttons(),
-            drag_marker=self.flow.drag_source,
-            prompt=self.current_prompt(now_ms),
-        )
+        return OverlayView(buttons=self.visible_buttons(), drag_marker=self.flow.drag_source)
 
     def current_animation(self, now_ms):
         """Return the dwell fill and the ring with the screen area that covers both, or None when neither is showing."""
@@ -354,8 +311,8 @@ class SoundlessMode:
             return None
 
         fill = self.current_fill()
-        ring = self.current_ring(now_ms)
-        areas = [area for area in (self.fill_area(fill), self.ring_area(ring)) if area is not None]
+        ring = self.feedback_ring(now_ms)
+        areas = [area for area in (self.fill_area(fill), ring_area(ring)) if area is not None]
         if not areas:
             return None
 
@@ -368,39 +325,12 @@ class SoundlessMode:
 
         return self.dwell_target.rect
 
-    def ring_area(self, ring):
-        """Return the area of the ring at its largest size, so the animation canvas does not move while the ring shrinks."""
-        if ring is None:
-            return None
-
-        reach = self.talon.setting("user.gaze_grid_dwell_radius") + RING_WIDTH
-        center_x, center_y = ring.center
-        return Rect(center_x - reach, center_y - reach, 2 * reach, 2 * reach)
-
-    def current_prompt(self, now_ms):
-        """Return the prompt area while waiting for a fixation, until the gaze holds still long enough to hide the prompt.
-
-        Hiding the prompt shows the target under the prompt while the fixation ring shrinks.
-        """
-        if self.flow.state != WAITING_FOR_FIXATION:
-            return None
-
-        if self.fixation.held_ms(now_ms) >= PROMPT_HIDE_HOLD_MS:
-            return None
-
-        return self.prompt_area()
-
-    def current_ring(self, now_ms):
-        """Return the action feedback ring during the feedback pause, and the fixation ring otherwise."""
-        if self.feedback is not None:
-            return self.feedback_ring(now_ms)
-
-        return self.current_fixation_ring(now_ms)
-
     def feedback_ring(self, now_ms):
-        """Return a ring around the action point that shrinks from the dwell radius to nothing during the feedback pause."""
-        radius = self.talon.setting("user.gaze_grid_dwell_radius")
-        return Ring(self.feedback.point, radius * self.feedback_remaining(now_ms))
+        """Return a ring around the action point that shrinks to nothing during the feedback pause, or None when there is no feedback pause."""
+        if self.feedback is None:
+            return None
+
+        return Ring(self.feedback.point, RING_RADIUS * self.feedback_remaining(now_ms))
 
     def feedback_remaining(self, now_ms):
         """Return the share of the feedback pause still to run, from 1 at the start to 0 at the end."""
@@ -410,25 +340,12 @@ class SoundlessMode:
         remaining_ms = self.feedback.end_ms - now_ms
         return clamp(remaining_ms / self.feedback.duration_ms, 0, 1)
 
-    def current_fixation_ring(self, now_ms):
-        """Return a ring around the fixation anchor that shrinks from the dwell radius to nothing as the fixation runs.
-
-        Return None when not waiting for a fixation, or when the gaze has no fixation anchor.
-        """
-        if self.flow.state != WAITING_FOR_FIXATION or self.fixation.anchor is None:
-            return None
-
-        radius = self.talon.setting("user.gaze_grid_dwell_radius")
-        remaining = 1 - self.fixation.progress(now_ms)
-        return Ring(self.fixation.anchor, radius * remaining)
-
     def visible_buttons(self):
         """Return the toolbar while the grid is open, and the launch button otherwise."""
         if self.flow.state == GRID_OPEN:
             return tuple(self.toolbar_button(target) for target in self.toolbar())
 
-        armed = self.flow.state == WAITING_FOR_FIXATION
-        return (ButtonView(LAUNCH_BUTTON, self.launch_target().rect, armed, False),)
+        return (ButtonView(LAUNCH_BUTTON, self.launch_target().rect, False, False),)
 
     def toolbar_button(self, target):
         """Return how one toolbar button looks: blue when selected, dimmed when it is Drag end without a drag source."""
@@ -458,6 +375,16 @@ class SoundlessMode:
 
         self.animation = animation
         self.talon.redraw_animation(animation_area(animation))
+
+
+def ring_area(ring):
+    """Return the area of the ring at its largest size, so the animation canvas does not move while the ring shrinks. Return None when there is no ring."""
+    if ring is None:
+        return None
+
+    reach = RING_RADIUS + RING_WIDTH
+    center_x, center_y = ring.center
+    return Rect(center_x - reach, center_y - reach, 2 * reach, 2 * reach)
 
 
 def animation_area(animation):
